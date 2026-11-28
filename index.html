@@ -1116,5 +1116,110 @@ window.addEventListener('beforeunload',e=>{if(me&&cur.dirty){e.preventDefault();
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();const L=await idbGet('login');if(L){if(!localStorage.getItem('rp23_pc')&&L.pc)localStorage.setItem('rp23_pc',L.pc);if(!localStorage.getItem('rp23_msid')&&L.msid){localStorage.setItem('rp23_msid',L.msid);if(L.pw)localStorage.setItem('rp23_pw_'+L.msid.toLowerCase(),L.pw);}}rootH=await idbGet('root')||null;}catch(e){}
   try{const h=await idbGet('dir');if(h){savedH=h;if((await h.queryPermission({mode:'readwrite'}))==='granted'){dir=h;await loadStore();}}}catch(e){}render();})();
 </script>
+<!-- ===== ECLIPSE HUB GATE (MSID only) · REPRICING UOM &amp; PRODUCTIVITY V23.0.7 · managed by Eclipse Command Center ===== -->
+<style>
+#akGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(900px 600px at 20% 10%,rgba(255,138,31,.35),transparent 60%),radial-gradient(800px 600px at 90% 90%,rgba(40,70,200,.35),transparent 60%),#070a1c;font-family:"Segoe UI",system-ui,Arial,sans-serif;color:#fff}
+#akGate .akgx{width:min(440px,100%);padding:34px 30px 26px;border-radius:24px;background:rgba(14,20,50,.72);border:1px solid rgba(255,170,80,.35);backdrop-filter:blur(14px);box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 60px rgba(255,138,31,.18);text-align:center;position:relative;overflow:hidden}
+#akGate .akgx:before{content:"";position:absolute;inset:-40% -40% auto auto;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,201,74,.35),transparent 70%);animation:akFl 6s ease-in-out infinite}
+@keyframes akFl{50%{transform:translate(-30px,30px)}}
+#akGate .akbr{font-size:11px;letter-spacing:.32em;color:#ffc98a}
+#akGate h1{margin:10px 0 2px;font-size:28px;letter-spacing:.06em;background:linear-gradient(90deg,#ffc94a,#ff8a1f,#ff5a3d);-webkit-background-clip:text;background-clip:text;color:transparent}
+#akGate .akvr{display:inline-block;margin-top:4px;padding:3px 12px;border-radius:999px;background:rgba(255,138,31,.18);border:1px solid rgba(255,138,31,.5);font-size:12px;font-weight:700;color:#ffc94a}
+#akGate input{width:100%;box-sizing:border-box;margin:22px 0 12px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(3,6,20,.75);color:#fff;font-size:17px;text-align:center;letter-spacing:.12em;outline:0;text-transform:lowercase}
+#akGate input:focus{border-color:#ff8a1f;box-shadow:0 0 0 3px rgba(255,138,31,.25)}
+#akGate button{width:100%;padding:13px;border:0;border-radius:14px;background:linear-gradient(90deg,#ffc94a,#ff8a1f);color:#2a1200;font-size:15px;font-weight:800;letter-spacing:.1em;cursor:pointer}
+#akGate button:disabled{opacity:.6;cursor:wait}
+#akGate .akms{min-height:22px;margin-top:12px;font-size:13.5px;font-weight:600}
+#akGate .akms.bad{color:#ff7a7a}#akGate .akms.ok{color:#7dffb0}#akGate .akms.warn{color:#ffc94a}
+#akGate .akft{margin-top:14px;font-size:11px;color:rgba(255,255,255,.45)}
+body #akGate .akbr{color:#ffc98a!important;background:none!important}
+body #akGate h1{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;border:0!important}
+body #akGate .akvr{color:#ffc94a!important;background:rgba(255,138,31,.18)!important}
+body #akGate input#akId{background:rgba(3,6,20,.8)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;height:auto!important;font-size:17px!important;border-radius:14px!important}
+body #akGate input#akId::placeholder{color:rgba(255,255,255,.45)!important}
+body #akGate button#akGo{background:linear-gradient(90deg,#ffc94a,#ff8a1f)!important;color:#2a1200!important;padding:13px!important;font-size:15px!important;height:auto!important;border-radius:14px!important;border:0!important;box-shadow:0 10px 26px rgba(255,138,31,.35)!important}
+body #akUser button{background:#ff8a1f!important;color:#2a1200!important;border:0!important;height:auto!important;padding:5px 11px!important;border-radius:999px!important}
+body #akGate .akgx{width:440px!important;max-width:calc(100vw - 32px)!important;box-sizing:border-box!important;font-size:16px!important}
+body #akGate .akbr{font-size:11px!important;white-space:nowrap!important;position:static!important}
+body #akGate h1{font-size:28px!important;line-height:1.2!important;margin:10px 0 2px!important}
+body #akGate .akft{position:static!important;color:rgba(255,255,255,.5)!important}
+body #akGate .akms.bad{color:#ff7a7a!important}body #akGate .akms.ok{color:#7dffb0!important}body #akGate .akms.warn{color:#ffc94a!important}
+#akUser{position:fixed;right:14px;bottom:14px;z-index:2147482000;display:none;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:999px;background:rgba(14,20,50,.85);color:#fff;font:600 12.5px "Segoe UI",system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#akUser button{border:0;border-radius:999px;padding:5px 11px;background:#ff8a1f;color:#2a1200;font-weight:800;cursor:pointer;font-size:12px}
+#akBanner{position:fixed;left:0;right:0;top:0;z-index:2147481000;display:none;padding:8px 14px;text-align:center;background:linear-gradient(90deg,#ff8a1f,#ffc94a);color:#2a1200;font:700 13.5px "Segoe UI",system-ui,sans-serif}
+</style>
+<div id="akBanner"></div>
+<div id="akUser"><span id="akUserTxt"></span><button type="button" id="akOut">Logout</button></div>
+<div id="akGate"><div class="akgx" id="akForm">
+  <div class="akbr">OPTUM · ALPHA NEXTGEN ECLIPSE</div>
+  <h1>REPRICING UOM &amp; PRODUCTIVITY</h1>
+  <div class="akvr">V23.0.7</div>
+  <input id="akId" autocomplete="off" placeholder="Enter your MSID" maxlength="30" autofocus>
+  <button type="button" id="akGo">LOGIN</button>
+  <div class="akms" id="akMsg"></div>
+  <div class="akft">Access is managed by the Eclipse Command Center</div>
+</div></div>
+<script>
+(function(){
+"use strict";
+var HUB="https://eclipse-log-hub.vercel.app",HUB_KEY="c2b1f66e04ef88c2fc9d44ca3a5ce15e",HUB_TOOL="REPRICING",HUB_SLUG="repricing";
+var ADMINS=["aranja14"],ME=null,TIMER=null;
+var EL={};["akBanner","akUser","akUserTxt","akOut","akGate","akForm","akId","akGo","akMsg"].forEach(function(i){EL[i]=document.getElementById(i);});
+function attach(){["akBanner","akUser","akGate"].forEach(function(i){var e=EL[i];if(e&&(!e.isConnected||e.parentNode!==document.body))document.body.appendChild(e);});}
+attach();setInterval(attach,700);
+function hubLog(who,act,res,pw,pc){try{fetch(HUB+"/api/log",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({tool:HUB_TOOL,key:HUB_KEY,who:String(who||""),act:String(act||""),res:String(res||""),pw:String(pw||""),pc:String(pc||"")}),keepalive:true}).catch(function(){});}catch(e){}}
+function getJ(f){return fetch(HUB+"/data/"+f+"?t="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("hub "+r.status);return r.json();});}
+function $(i){return EL[i]||document.getElementById(i);}
+function msg(t,k){var m=$("akMsg");m.textContent=t||"";m.className="akms "+(k||"");}
+function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
+function fallbackExp(){return "";}
+function app(show){$("akGate").style.display=show?"none":"flex";$("akUser").style.display=show?"flex":"none";document.documentElement.style.overflow=show?"":"hidden";}
+function banner(S){var b=$("akBanner"),a=S&&S.announce;if(a&&a.on&&a.text){b.textContent="📢 "+a.text;b.dir=a.dir||"ltr";b.style.display="block";}else b.style.display="none";}
+/* decide: ok | wrongid | denied | off | expired */
+function decide(id,U,S){
+  var uu=U&&U.users&&U.users[id];var adm=ADMINS.indexOf(id)>=0||!!(uu&&String(uu.role||"").toLowerCase()==="admin");
+  var exp=(S&&S.expiry)||fallbackExp();
+  if(!adm&&S&&S.lock)return {r:"off",t:"Tool is switched OFF by admin"};
+  if(!adm&&exp&&today()>exp)return {r:"expired",t:"Tool licence expired ("+exp+")"};
+  var u=U&&U.users&&U.users[id];
+  if(!u)return adm?{r:"ok",u:{name:"Admin"}}:{r:"wrongid",t:"ID not found"};
+  if(!adm&&u.off)return {r:"denied",t:"Access denied – ID blocked. Contact admin"};
+  if(!adm&&(u.tools||[]).indexOf(HUB_TOOL)<0)return {r:"denied",t:"Access denied – no access / locked / expired. Contact admin"};
+  return {r:"ok",u:u};
+}
+function load(){return Promise.all([getJ("users.json"),getJ(HUB_SLUG+".settings.json")]);}
+function enter(id,u,S,fresh){
+  ME=id;try{sessionStorage.setItem("ak_gate_repricing",id);}catch(e){}
+  $("akUserTxt").textContent="👤 "+((u&&u.name)?u.name+" · "+id:id);banner(S);app(true);
+  if(fresh)hubLog(id,"LOGIN","ok",ADMINS.indexOf(id)>=0?"***":"","");
+  clearInterval(TIMER);TIMER=setInterval(recheck,5*60000);
+}
+function out(reason,kind){ME=null;clearInterval(TIMER);try{sessionStorage.removeItem("ak_gate_repricing");}catch(e){}app(false);$("akId").value="";msg(reason||"",kind||"");setTimeout(function(){$("akId").focus();},50);}
+function recheck(){if(!ME)return;var id=ME;load().then(function(x){var d=decide(id,x[0],x[1]);banner(x[1]);if(d.r!=="ok"){hubLog(id,"ACCESS DENIED",d.t+" (while open)","","");out(d.t,"bad");}}).catch(function(){});}
+function go(){var id=String($("akId").value||"").trim().toLowerCase();
+  if(!/^[a-z0-9._-]{2,30}$/.test(id)){msg("Enter a valid MSID","warn");return;}
+  var b=$("akGo");b.disabled=true;b.textContent="CHECKING…";msg("");
+  load().then(function(x){
+    var d=decide(id,x[0],x[1]);
+    if(d.r==="ok"){msg("Welcome","ok");enter(id,d.u,x[1],true);}
+    else{hubLog(id,d.r==="wrongid"?"WRONG ID":"ACCESS DENIED",d.t,"","");msg(d.t,"bad");}
+  }).catch(function(){
+    if(ADMINS.indexOf(id)>=0){enter(id,{name:"Admin"},null,true);}
+    else msg("Hub not reachable – check internet and try again","warn");
+  }).then(function(){b.disabled=false;b.textContent="LOGIN";});
+}
+$("akGo").addEventListener("click",go);
+$("akId").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();e.stopPropagation();go();}});
+$("akOut").addEventListener("click",function(){out("Logged out","ok");});
+/* EXTRACT: the tool may call  window.AKGATE.log("EXTRACT","details")  after its main job */
+window.AKGATE={log:function(act,res){if(ME)hubLog(ME,act,res||"","","");},user:function(){return ME;},start:function(){
+  var id=null;try{id=sessionStorage.getItem("ak_gate_repricing");}catch(e){}
+  app(false);
+  if(id){msg("Checking access…","warn");load().then(function(x){var d=decide(id,x[0],x[1]);if(d.r==="ok"){msg("");enter(id,d.u,x[1],false);}else out(d.t,"bad");}).catch(function(){if(ADMINS.indexOf(id)>=0)enter(id,{name:"Admin"},null,false);else out("Hub not reachable – try again","warn");});}
+  else setTimeout(function(){$("akId").focus();},50);
+}};
+if(document.readyState==="complete")window.AKGATE.start();else window.addEventListener("load",function(){window.AKGATE.start();});
+})();
+</script>
 </body>
 </html>
