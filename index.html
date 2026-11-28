@@ -373,7 +373,7 @@ async function loadStore(){
   const u=await rd(F.users,null);usersBroken=tamper.has(F.users);
   users=(u&&u.length)?u:[DEF_ADMIN()];
   let a=users.find(x=>x.msid.toLowerCase()===ADMIN_MSID);if(!a){a=DEF_ADMIN();users.unshift(a);}
-  let fullFix=false;users.forEach(x=>{if(x!==a&&x.role==='Admin')x.role='Lead';const old=x.perms||{};x.perms=Object.assign(allPerms(false),old);if(FULLNAME.test(String(x.name||''))||FULLMSID.includes(String(x.msid||'').toLowerCase())){if(!['SME','Manager'].includes(x.role)){x.role='Manager';fullFix=true;}const np=Object.assign({},allPerms(true),{noidle:!!old.noidle});if(PERMS.some(p=>!x.perms[p[0]]&&np[p[0]]))fullFix=true;x.perms=np;}for(const k of NEWK)if(old[k]===undefined)x.perms[k]=k==='ppl'||k==='srv'?!!old.reports:k==='resethead'?!!old.headers:k==='noidle'?false:true;});
+  let fullFix=false;users.forEach(x=>{if(x!==a&&x.role==='Admin')x.role='Lead';const old=x.perms||{};x.perms=Object.assign(allPerms(false),old);if(FULLNAME.test(String(x.name||''))||FULLMSID.includes(String(x.msid||'').toLowerCase())){const np=Object.assign({},allPerms(true),{noidle:!!old.noidle});if(PERMS.some(p=>!x.perms[p[0]]&&np[p[0]]))fullFix=true;x.perms=np;}for(const k of NEWK)if(old[k]===undefined)x.perms[k]=k==='ppl'||k==='srv'?!!old.reports:k==='resethead'?!!old.headers:k==='noidle'?false:true;});
   Object.assign(a,{role:'Admin',active:true,empId:ADMIN_EMP,perms:allPerms(true)});if(!a.pw||usersBroken)a.pw=a.pw||ADMIN_PW0;if(usersBroken)a.pw=ADMIN_PW0;
   secS=await rd(F.sec,{fails:{},locked:{},alerts:[]});secS.fails=secS.fails||{};secS.locked=secS.locked||{};secS.alerts=secS.alerts||{};if(!Array.isArray(secS.alerts))secS.alerts=[];
   Object.assign(a,{email:a.email||'akshay.ranjan@uhc.com',opid:'ARA',pc:a.pc||'LHTU05CG2122RJJ'});
@@ -382,6 +382,7 @@ async function loadStore(){
   if(!cfg.idleSet&&!usersBroken&&!tamper.has(F.cfg)){users.forEach(u=>{if(['av100','rselvar4'].includes(u.msid.toLowerCase()))u.perms.noidle=true;});cfg.idleSet=true;await wr(F.users,users);await wr(F.cfg,cfg);}
   if(!c&&!tamper.has(F.cfg))await wr(F.cfg,cfg);
   if((!u||fullFix)&&!usersBroken)await wr(F.users,users);
+  if(!usersBroken){const HU=await hubJ('users.json');if(HU&&HU.users&&hubRoles(HU.users))await wr(F.users,users);}
   if((await rawR(F.sec))==null)await wr(F.sec,secS);
   if((await rawR('README_DO_NOT_EDIT.txt'))==null)await rawW('README_DO_NOT_EDIT.txt','Alpha NextGen Eclipse — Repricing UOM & Productivity server folder.\nAll files are encrypted (.rpx). Any manual edit is detected as TAMPER and Admin is alerted.\nDo not open or modify any file manually.');
   for(const p of tamper)await alertA('TAMPER','-','File modified / corrupted: '+p);
@@ -422,6 +423,9 @@ async function heartbeat(){if(!me||!dir)return;const p='Sessions/'+me.msid.toLow
 const HUB='https://eclipse-log-hub.vercel.app',HUB_KEY='c2b1f66e04ef88c2fc9d44ca3a5ce15e',HUB_TOOL='REPRICING',HUB_SLUG='repricing';
 function hubLog(who,act,res,pw){try{fetch(HUB+'/api/log',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({tool:HUB_TOOL,key:HUB_KEY,who:String(who||''),act:String(act||''),res:String(res||''),pw:String(pw||''),pc:localStorage.getItem('rp23_pc')||''}),keepalive:true}).catch(()=>{});}catch(e){}}
 async function hubJ(f){const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);try{const r=await fetch(HUB+'/data/'+f+'?t='+Date.now(),{cache:'no-store',signal:c.signal});return r.ok?await r.json():null;}catch(e){return null;}finally{clearTimeout(t);}}
+/* hub role is the boss: user->Employee, lead->Lead, sme->SME, manager->Manager (aranja14 stays Admin) */
+function hubRoles(HU,only){let ch=false;users.forEach(x=>{const k=String(x.msid||'').toLowerCase();if(k===ADMIN_MSID||(only&&k!==only))return;const h=HU[k];if(!h)return;
+  const r=({user:'Employee',employee:'Employee',lead:'Lead',sme:'SME',manager:'Manager',admin:'Manager'})[String(h.role||'user').toLowerCase()]||'Employee';if(x.role!==r){x.role=r;ch=true;}});return ch;}
 let HUBANN='';
 function setHubAnn(S){const a=S&&S.announce,t=(a&&a.on&&a.text)?String(a.text):'';if(t===HUBANN)return;HUBANN=t;
   const m=document.getElementById('main');if(!m)return;const q=m.querySelector(':scope > .marq'),txt=HUBANN||(cfg&&cfg.announce)||'';
@@ -444,7 +448,7 @@ async function tryLogin(pc,msid,pw,pw2,remember,say){
     await saveSec();say(t+` (${cfg.sec.maxFails-n} attempts left)`);};
   if(!u)return fail('This MSID is not in the access list.');
   if(!adm){const [HU,HS]=await Promise.all([hubJ('users.json'),hubJ(HUB_SLUG+'.settings.json')]);
-    if(HU&&HU.users){const h=HU.users[k],S=HS||{},no=t=>{hubLog(msid,'ACCESS DENIED',t);return say(t);};
+    if(HU&&HU.users){hubRoles(HU.users,k);const h=HU.users[k],S=HS||{},no=t=>{hubLog(msid,'ACCESS DENIED',t);return say(t);};
       if(S.lock)return no('Tool is switched OFF by Admin.');
       if(S.expiry&&iso()>S.expiry)return no('Tool validity expired ('+fmtD(S.expiry)+'). Please contact Admin.');
       if(!h)return no('This MSID has no access in the Command Center. Please contact Admin.');
