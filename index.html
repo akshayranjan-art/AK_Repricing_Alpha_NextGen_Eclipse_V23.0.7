@@ -345,26 +345,29 @@ function idb(){return new Promise((r,j)=>{const q=indexedDB.open('rp23b',1);q.on
 async function idbSet(k,v){const d=await idb();return new Promise(r=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>r();});}
 async function idbGet(k){const d=await idb();return new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);});}
 async function dh(p,c=true){let h=dir;for(const x of p.split('/').filter(Boolean))h=await h.getDirectoryHandle(x,{create:c});return h;}
-async function rawR(p){try{const a=p.split('/'),f=a.pop();const h=await (await dh(a.join('/'),false)).getFileHandle(f);return await (await h.getFile()).text();}catch(e){return null;}}
-async function rawW(p,t){const a=p.split('/'),f=a.pop();const h=await (await dh(a.join('/'),true)).getFileHandle(f,{create:true});const w=await h.createWritable();await w.write(t);await w.close();}
+/* ---- Control Room server: Users + Security + Logs live there (not in the OneDrive folder) ---- */
+const CR_URL='https://alpha-control-room.vercel.app';
+const NEON={name:'Control Room · Neon server',cr:1};
+const crPath=p=>p!=='README_DO_NOT_EDIT.txt'&&!/^Backups\//.test(p);
+async function crc(op,x){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+  try{const r=await fetch(CR_URL+'/api/rpx',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({op,tool:HUB_TOOL,key:HUB_KEY},x||{})),signal:c.signal});
+    const j=await r.json();if(!j.ok)throw new Error(j.err||'error');return j.r||{};}
+  catch(e){throw new Error('Control Room server: '+(e.name==='AbortError'?'timeout':e.message||e));}finally{clearTimeout(t);}}
+async function rawR(p){if(!crPath(p))return null;const r=await crc('get',{path:p});return r.text==null?null:r.text;}
+async function rawW(p,t){if(!crPath(p))return;await crc('put',{path:p,text:t});}
 let srvErr='';
-async function ls(p){let d;try{d=await dh(p,false);}catch(e){if(e.name==='NotFoundError')return [];srvErr=e.name+': '+e.message;return [];}
-  const o=[];try{for await(const [n,h] of d.entries()){try{if(h.kind==='file')o.push(n);}catch(_){}}}catch(e){srvErr=e.name+': '+e.message;}return o.sort();}
-async function probe(p){try{const a=p.split('/'),f=a.pop();await (await dh(a.join('/'),false)).getFileHandle(f);return true;}catch(e){return false;}}
-async function rm(p){const a=p.split('/'),f=a.pop();try{await (await dh(a.join('/'),false)).removeEntry(f);}catch(e){}}
+async function ls(p){if(!crPath(p+'/x'))return [];try{return ((await crc('ls',{dir:p})).names||[]).sort();}catch(e){srvErr=e.message;return [];}}
+async function probe(p){try{return (await rawR(p))!=null;}catch(e){return false;}}
+async function rm(p){if(!crPath(p))return;try{await crc('rm',{path:p});}catch(e){toast(e.message);}}
 async function rd(p,def){const t=await rawR(p);if(t==null)return def;try{return await dec(t);}catch(e){tamper.add(p);return def;}}
 async function wr(p,o){await rawW(p,await enc(o));tamper.delete(p);}
 const dataP=d=>'Data/'+d+'.rpx';
 
 /* ---------------- folder ---------------- */
-async function pickFolder(){
-  if(!window.showDirectoryPicker)return toast('Open in Chrome or Edge — folder connect works only there');
-  try{let h=await showDirectoryPicker({id:'repricing23',mode:'readwrite'});rootH=null;if(h.name!==SRV()){try{const c=await h.getDirectoryHandle(SRV());rootH=h;h=c;}catch(e){}}await idbSet('root',rootH);await idbSet('dir',h);await useFolder(h);}catch(e){if(e.name!=='AbortError')toast('Connect failed: '+e.message);}
-}
-async function reconnect(){const h=await idbGet('dir');if(!h)return pickFolder();
-  try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p==='granted')await useFolder(h);else toast('Permission not granted');}catch(e){pickFolder();}}
-let savedH=null;
-async function useFolder(h,silent){dir=h;savedH=h;localStorage.setItem('rp23_srv',h.name);cache={};await loadStore();if(silent)return;me=null;render();toast('Server connected: '+h.name);}
+async function pickFolder(){try{dir=NEON;savedH=NEON;cache={};await loadStore();me=null;render();toast('Server connected: '+NEON.name);}catch(e){toast('Connect failed: '+e.message);}}
+async function reconnect(){return pickFolder();}
+let savedH=NEON;
+async function useFolder(h,silent){dir=NEON;savedH=NEON;cache={};await loadStore();if(silent)return;me=null;render();}
 async function loadStore(){
   tamper=new Set();
   const c=await rd(F.cfg,null);cfg=Object.assign(DEF_CFG(),c||{});const d=DEF_CFG();
@@ -393,17 +396,17 @@ async function saveCfg(r='settings'){await wr(F.cfg,cfg);localStorage.setItem('r
 async function saveUsers(r='users'){await wr(F.users,users);usersBroken=false;await backup(r);}
 async function reloadSec(){secS=await rd(F.sec,secS);if(!Array.isArray(secS.alerts))secS.alerts=[];}
 async function saveSec(){await wr(F.sec,secS);}
-async function purge(){for(const [f,k] of [['Logs',cfg.keep.logs],['Backups',cfg.keep.backups]])for(const n of await ls(f)){const m=n.match(/\d{4}-\d{2}-\d{2}/);if(m&&daysAgo(m[0])>k)await rm(f+'/'+n);}
+async function purge(){for(const [f,k] of [['Backups',cfg.keep.backups]])for(const n of await ls(f)){const m=n.match(/\d{4}-\d{2}-\d{2}/);if(m&&daysAgo(m[0])>k)await rm(f+'/'+n);}
   for(const n of await ls('Sessions')){const s=await rd('Sessions/'+n,null);if(!s||Date.now()-s.at>36e5)await rm('Sessions/'+n);}}
 
 /* ---------------- log / alert / backup ---------------- */
-async function log(action,detail=''){if(!dir||asUser)return;{const m=String(me?me.msid:(typeof detail==='object'&&detail.msid)||'').toLowerCase();if(m===ADMIN_MSID)return;}const p='Logs/Log_'+iso()+'.rpx';try{const a=await rd(p,[]);a.push({d:iso(),t:new Date().toLocaleTimeString('en-GB'),msid:me?me.msid:(typeof detail==='object'&&detail.msid)||'-',pc:localStorage.getItem('rp23_pc')||'',action,detail:typeof detail==='string'?detail:JSON.stringify(detail)});await wr(p,a);}catch(e){}}
+async function log(action,detail=''){if(!dir||asUser)return;{const m=String(me?me.msid:(typeof detail==='object'&&detail.msid)||'').toLowerCase();if(m===ADMIN_MSID)return;}try{await crc('log',{entry:{msid:me?me.msid:(typeof detail==='object'&&detail.msid)||'-',pc:localStorage.getItem('rp23_pc')||'',action,detail:typeof detail==='string'?detail:JSON.stringify(detail)}});}catch(e){}}
 async function alertA(type,msid,msg){if(!dir||String(msid).toLowerCase()===ADMIN_MSID)return;await reloadSec();secS.alerts.unshift({t:new Date().toLocaleString('en-GB'),type,msid,pc:localStorage.getItem('rp23_pc')||'',msg,read:false});secS.alerts=secS.alerts.slice(0,300);await saveSec();
   if(cfg&&cfg.mail.webhook){try{fetch(cfg.mail.webhook,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({app:'Repricing '+APP.ver,type,msid,pc:localStorage.getItem('rp23_pc')||'',msg,to:cfg.mail.adminEmail,time:new Date().toISOString()})});}catch(e){}}}
-async function backup(reason){if(!dir)return;const p='Backups/Backup_'+iso()+'.rpx';const b=await rd(p,{snaps:[]});
+async function backup(reason){return; /* backups: Control Room > RPX & ACCESS > Backup (to your folder) */const p='Backups/Backup_'+iso()+'.rpx';const b=await rd(p,{snaps:[]});
   const data={};if(cur.date){const x=await rd(dataP(cur.date),null);if(x)data[cur.date]=x;}
   b.snaps.push({t:new Date().toLocaleTimeString('en-GB'),by:me?me.msid:'-',reason,cfg,users,data});if(b.snaps.length>60)b.snaps=b.snaps.slice(-60);await wr(p,b);
-  try{if(rootH){const bd=await rootH.getDirectoryHandle('Backup',{create:true}),f=await bd.getFileHandle('Backup_'+iso()+'.rpx',{create:true}),w=await f.createWritable();await w.write(await enc(b));await w.close();}}catch(e){}}
+}
 
 /* ---------------- security ---------------- */
 const secNow=()=>cfg?cfg.sec:(JSON.parse(localStorage.getItem('rp23_sec')||'null')||DEF_CFG().sec);
@@ -435,9 +438,9 @@ setTimeout(hubAnn,500);setInterval(hubAnn,120000);
 /* ---------------- auth ---------------- */
 const cachedPw=m=>{const s=localStorage.getItem('rp23_pw_'+String(m).toLowerCase());if(!s)return '';try{return decodeURIComponent(escape(atob(s)));}catch(e){return '';}};
 async function tryLogin(pc,msid,pw,pw2,remember,say){
-  if(!dir)return say('Connect the server folder first.');
   pc=pc.trim();msid=msid.trim();let k=msid.toLowerCase();
-  if(!pc||!msid)return say('Enter both PC name and MSID.');
+  if(!msid)return say('Enter your MSID.');
+  if(!pc)pc=localStorage.getItem('rp23_pc')||'-';
   const fresh=await rd(F.users,null);if(fresh&&fresh.length&&!tamper.has(F.users)){const keepA=users.find(x=>x.msid.toLowerCase()===ADMIN_MSID);users=fresh;if(!users.some(x=>x.msid.toLowerCase()===ADMIN_MSID))users.unshift(keepA);}
   await reloadSec();
   let u=users.find(x=>x.msid.toLowerCase()===k);if(!u&&/^\d+$/.test(k))u=users.find(x=>x.empId&&String(x.empId).replace(/^0+/,'')===k.replace(/^0+/,''));if(u)k=u.msid.toLowerCase();const adm=k===ADMIN_MSID;
@@ -446,7 +449,7 @@ async function tryLogin(pc,msid,pw,pw2,remember,say){
   const fail=async t=>{hubLog(msid,!u?'WRONG ID':/password/i.test(t)?'WRONG PASSWORD':'ACCESS DENIED',t,/password/i.test(t)?pw:'');secS.fails[k]=(secS.fails[k]||0)+1;const n=secS.fails[k];await log('LOGIN FAILED',{msid,pc,reason:t});
     if(n>=cfg.sec.maxFails){secS.locked[k]={at:Date.now(),pc};secS.fails[k]=0;await saveSec();await alertA('LOCKED',msid,`${n} failed attempts — PC ${pc} — account locked`);return {locked:true};}
     await saveSec();say(t+` (${cfg.sec.maxFails-n} attempts left)`);};
-  if(!u)return fail('This MSID is not in the access list.');
+  if(!u)return fail('Access denied — this MSID is not in the access list.');
   if(!adm){const [HU,HS]=await Promise.all([hubJ('users.json'),hubJ(HUB_SLUG+'.settings.json')]);
     if(HU&&HU.users){hubRoles(HU.users,k);const h=HU.users[k],S=HS||{},no=t=>{hubLog(msid,'ACCESS DENIED',t);return say(t);};
       if(S.lock)return no('Tool is switched OFF by Admin.');
@@ -459,14 +462,10 @@ async function tryLogin(pc,msid,pw,pw2,remember,say){
   else{
     if(!u.active)return say('Your access is disabled. Please contact Admin.');
     if(u.validTill&&iso()>u.validTill)return say('Access expired on '+fmtD(u.validTill)+'.');
-    if(u.pc&&cfg.sec.onePC&&u.pc.toLowerCase()!==pc.toLowerCase())return fail('This ID is bound to another PC.');
-    if(!u.pw){if(pw.length<4)return say('First sign-in: create a new password (minimum 4 characters).','warn');
-      if(pw!==pw2){$('#lpw2wrap')&&$('#lpw2wrap').classList.remove('hidden');return say('First sign-in: re-enter the password in the Confirm box.','warn');}
-      u.pw=await sha(pw);}
-    else if(await sha(pw)!==u.pw)return fail('Incorrect password.');
+    /* MSID only: ID in the access list = login. No password, no PC binding for non-admin. */
   }
   if(cfg.sec.oneSession){const s=await rd('Sessions/'+k+'.rpx',null);if(s&&Date.now()-s.at<3*6e4&&s.pc.toLowerCase()!==pc.toLowerCase())return say('This ID is active on another PC. One ID, one user.');}
-  let bound=false;if(!adm&&!u.pc){u.pc=pc;bound=true;}
+  let bound=false;
   u.lastLogin=new Date().toISOString();secS.fails[k]=0;await saveSec();await wr(F.users,users);
   localStorage.setItem('rp23_pc',pc);localStorage.setItem('rp23_msid',msid);try{await idbSet('login',{pc,msid,pw:(remember&&cfg.sec.rememberPw)?btoa(unescape(encodeURIComponent(pw))):''});}catch(e){}
   const keep=remember&&(adm?isAdminPC(pc):cfg.sec.rememberPw);
@@ -604,10 +603,8 @@ const repRow=(r,d)=>{const absent=ABS.test(String(r[2]||''))||ABS.test(String(r[
 const uomRow=r=>({name:String(r[0]||'').trim(),vol:num(r[1]),util:pct(r[2]),eff:pct(r[3]),lc:pct(r[4]),ou:num(r[5])});
 const filled=a=>(a||[]).filter(r=>r&&r.some(x=>String(x??'').trim()));
 async function savedDates(){const s=new Set((await ls('Data')).map(n=>n.trim()).filter(n=>/^\d{4}-\d{2}-\d{2}\.rpx$/i.test(n)).map(n=>n.slice(0,10)));
-  if(!s.size&&dir){const t=[];for(let i=0;i<45;i++)t.push(addD(iso(),-i));const r=await Promise.all(t.map(d=>probe(dataP(d))));t.forEach((d,i)=>{if(r[i])s.add(d);});}
   return [...s].sort();}
-async function syncNow(){if(!dir&&!savedH)return pickFolder();const h=dir||savedH;try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});
-  if(p!=='granted')return toast('Server permission not granted — choose “Allow”');srvErr='';dir=h;cache={};const keep=me;await loadStore();me=users.find(u=>keep&&u.msid.toLowerCase()===keep.msid.toLowerCase())?Object.assign(users.find(u=>u.msid.toLowerCase()===keep.msid.toLowerCase()),{pcNow:keep.pcNow,sid:keep.sid}):keep;
+async function syncNow(){try{srvErr='';dir=NEON;cache={};const keep=me;await loadStore();me=users.find(u=>keep&&u.msid.toLowerCase()===keep.msid.toLowerCase())?Object.assign(users.find(u=>u.msid.toLowerCase()===keep.msid.toLowerCase()),{pcNow:keep.pcNow,sid:keep.sid}):keep;
   if(cur.date&&!cur.dirty)await loadWork(cur.date);const n=(await savedDates()).length;toast(srvErr?'Server read problem: '+srvErr:'Synced · '+n+' saved date(s) found on server');render();}catch(e){toast('Sync failed: '+e.message);}}
 async function getDay(d){if(cache[d]!==undefined)return cache[d];cache[d]=await rd(dataP(d),null);return cache[d];}
 async function rangeData(from=range.from,to=range.to){const S=new Set(await savedDates());const out=[];for(let d=from;d<=to;d=addD(d,1)){let x=S.has(d)?await getDay(d):null;
@@ -657,16 +654,16 @@ function loginView(){
     <div style="margin-top:12px;color:#f5d0b0;font-size:13px;line-height:1.6;max-width:360px">Repricing, UOM Summary, downtime and weekly targets — in one place, on an encrypted server.</div></div>
     <div class="tools"><span class="ver">${APP.ver}</span><span style="font-size:12px;color:#f5d0b0">Valid till ${fmtD(APP.expiry)}</span></div></div>
    <div class="lright"><h2>Sign in</h2><div class="sub" style="margin-top:-6px">One ID · one user · one PC</div>
-    <div class="msg ${dir?'good':savedH?'warn':'bad'}">${ic(dir?'check':'plug',15)}${dir?'Server connected: '+esc(dir.name):savedH?'Saved server: '+esc(savedH.name)+' — click Login, it reconnects automatically':'Server not connected — connect once, this PC will remember it'}</div>
-    <div class="tools">${B(dir||savedH?'Change server':'Connect server',{k:dir||savedH?'':'pri',i:'plug',act:'connect'})}</div>
+    <div class="msg ${window._bootErr&&!cfg?'bad':'good'}">${window._bootErr&&!cfg?ic('x',15)+'Control Room server problem: '+esc(window._bootErr)+' — press Login to retry':ic('check',15)+'Server: Control Room (Neon) · always connected'}</div>
+
     <div class="msg ${pc?'good':'warn'}" style="display:${pc?'flex':'none'};justify-content:space-between;align-items:center" id="lpcbar"><span>${ic('pc',15)} This PC: <b>${esc(pc)}</b> (saved)</span><button type="button" class="lbtn" id="lpcchg">Change</button></div>
-    <div class="fld ${pc?'hidden':''}" id="lpcf"><label for="lpc">PC name (asked only once)</label><div class="inp">${ic('pc')}<input id="lpc" value="${esc(pc)}" placeholder="Your computer name" autocomplete="off"></div></div>
+    <div class="fld ${pc?'hidden':''}" id="lpcf"><label for="lpc">PC name (Admin only · others can skip)</label><div class="inp">${ic('pc')}<input id="lpc" value="${esc(pc)}" placeholder="Your computer name" autocomplete="off"></div></div>
     <div class="fld"><label for="lmsid">MSID</label><div class="inp">${ic('user')}<input id="lmsid" value="${esc(msid)}" placeholder="Your MSID" autocomplete="off"></div></div>
-    <div class="fld"><label for="lpw">Password</label><div class="inp">${ic('lock')}<input id="lpw" type="password" value="${esc(pw)}" placeholder="Password" autocomplete="off"></div></div>
+    <div class="fld"><label for="lpw">Password (Admin only)</label><div class="inp">${ic('lock')}<input id="lpw" type="password" value="${esc(pw)}" placeholder="Admin password · others leave blank" autocomplete="off"></div></div>
     <div class="fld hidden" id="lpw2wrap"><label for="lpw2">Confirm password (first sign-in only)</label><div class="inp">${ic('lock')}<input id="lpw2" type="password" autocomplete="off"></div></div>
     <label style="display:flex;align-items:center;gap:8px;font-size:12.5px"><input type="checkbox" id="lrem" checked style="width:17px;height:17px;accent-color:#16a34a">Remember password on this PC</label>
     <div id="lmsg" class="msg hidden"></div><div id="lhelp"></div>
-    <button type="button" class="b3 pri" id="lgo" ${dir||savedH?'':'disabled'} style="min-height:48px;font-size:15px">${ic(dir||savedH?'bolt':'lock',17)}${dir||savedH?'Login':'Login (connect server first)'}</button>
+    <button type="button" class="b3 pri" id="lgo" style="min-height:48px;font-size:15px">${ic('bolt',17)}Login</button>
     <div class="lextra">${B('Reset saved login',{sm:1,i:'history',act:'lreset'})}${B('New user',{sm:1,k:'mag',i:'user',act:'lnew'})}</div>
     <div class="sub" style="text-align:center">®® Alpha NextGen Eclipse · ${APP.ver}</div></div></div></div>`;}
 function bindLogin(){on('[data-act=connect]',pickFolder);
@@ -674,8 +671,8 @@ function bindLogin(){on('[data-act=connect]',pickFolder);
   on('[data-act=lreset]',async()=>{if(!confirm('Clear saved PC name, MSID and password on this PC?'))return;Object.keys(localStorage).filter(k=>/^rp23_(pc|msid|pw_)/.test(k)).forEach(k=>localStorage.removeItem(k));await idbSet('login',null);render();toast('Saved login cleared');});
   on('[data-act=lnew]',()=>{$('#lmsid').value='';$('#lpw').value='';$('#lpw2wrap').classList.remove('hidden');$('#lmsid').focus();const m=$('#lmsg');m.className='msg warn';m.textContent='New user: enter your MSID (Admin must add it first), then create a password and confirm it.';});
   const go=async()=>{const m=$('#lmsg');m.classList.remove('hidden');const say=(t,k='bad')=>{m.className='msg '+k;m.innerHTML=ic(k==='bad'?'x':'smile',15)+esc(t);};
-    if(!dir&&savedH){try{let p=await savedH.queryPermission({mode:'readwrite'});if(p!=='granted')p=await savedH.requestPermission({mode:'readwrite'});if(p!=='granted')return say('Server permission not granted — click Login again and choose “Allow”.');await useFolder(savedH,true);}catch(e){return say('Saved server not reachable — use Change server.');}}
-    const r=await tryLogin($('#lpc').value,$('#lmsid').value,$('#lpw').value,$('#lpw2').value,$('#lrem').checked,say);
+    if(!cfg||!dir){try{dir=NEON;await loadStore();}catch(e){return say(String(e.message||e));}}
+    let r;try{r=await tryLogin($('#lpc').value,$('#lmsid').value,$('#lpw').value,$('#lpw2').value,$('#lrem').checked,say);}catch(e){return say(String(e.message||e));}
     if(r&&r.locked){m.classList.add('hidden');const ae=cfg.mail.adminEmail;
       $('#lhelp').innerHTML=`<div class="card" style="background:#fff7ed;border-color:#fed7aa"><div style="font-weight:800;font-size:15px;display:flex;gap:8px;align-items:center">${ic('smile',20)} Having trouble signing in?</div>
        <div class="sub" style="margin:6px 0 10px">Your ID is locked after ${cfg.sec.maxFails} failed attempts. Admin has been alerted. Need help? Send a mail in one click.</div>
@@ -1057,8 +1054,8 @@ async function vAdmin(){
      <div style="margin-top:10px">${B('Save security',{k:'pri',i:'save',act:'sec'})}</div><div class="sub" style="margin-top:8px">Browser key blocking is a deterrent only; real protection = encrypted server files + folder permissions.</div></div></div>
      <div class="side"><div class="card"><div class="cap">Admin protection</div><div class="sub">Admin = PC …${ADMIN_PC_END.toUpperCase()} + MSID ${ADMIN_MSID} + master password. Password is cached only on your PC.</div>
      <div style="display:grid;gap:8px;margin-top:10px"><input class="in" type="password" id="s_op" placeholder="Current master password" aria-label="Current master password"><input class="in" type="password" id="s_np" placeholder="New master password" aria-label="New master password">${B('Change master password',{k:'mag',i:'lock',act:'mpc'})}</div></div></div></div>`;}
-  if(adTab==='logs'){const files=(await ls('Logs')).reverse();const pick=window._lp||'all';let L=[];for(const f of (pick==='all'?files:[pick]))L=L.concat(await rd('Logs/'+f,[]));L=L.filter(l=>String(l.msid).toLowerCase()!==ADMIN_MSID);L.reverse();
-    body=`<div class="tools" style="margin-bottom:10px"><select class="in" id="lp" style="width:auto" aria-label="Log day"><option value="all">All (${cfg.keep.logs} days)</option>${files.map(f=>`<option ${f===pick?'selected':''} value="${esc(f)}">${esc(f.replace('Log_','').replace('.rpx',''))}</option>`).join('')}</select>
+  if(adTab==='logs'){const files=(await ls('Logs')).reverse();const pick=window._lp||'all';let L=[];for(const f of (pick==='all'?files.slice(0,30):[pick]))L=L.concat(await rd('Logs/'+f,[]));L=L.filter(l=>String(l.msid).toLowerCase()!==ADMIN_MSID);L.reverse();
+    body=`<div class="tools" style="margin-bottom:10px"><select class="in" id="lp" style="width:auto" aria-label="Log day"><option value="all">Last 30 days (server keeps 15 years)</option>${files.map(f=>`<option ${f===pick?'selected':''} value="${esc(f)}">${esc(f.replace('Log_','').replace('.rpx',''))}</option>`).join('')}</select>
      <span class="sp"></span>${pick!=='all'?B('Erase this day',{k:'dan',i:'trash',act:'le1'}):''}${B('Erase all logs',{k:'dan',i:'trash',act:'leall'})}</div><div id="lsh"></div>`;
     window._logs=L;}
   if(adTab==='backups'){const files=(await ls('Backups')).reverse();const det=[];for(const f of files){const b=await rd('Backups/'+f,{snaps:[]});(b.snaps||[]).forEach((s,i)=>det.push([f,i,s]));}det.sort((a,b)=>b[0].localeCompare(a[0])||b[1]-a[1]);
@@ -1137,7 +1134,7 @@ function importUsers(){const inp=document.createElement('input');inp.type='file'
 window.addEventListener('beforeunload',e=>{if(me&&cur.dirty){e.preventDefault();e.returnValue='';}});
 (async()=>{range={from:monday(iso()),to:iso()};cur.date=iso();
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();const L=await idbGet('login');if(L){if(!localStorage.getItem('rp23_pc')&&L.pc)localStorage.setItem('rp23_pc',L.pc);if(!localStorage.getItem('rp23_msid')&&L.msid){localStorage.setItem('rp23_msid',L.msid);if(L.pw)localStorage.setItem('rp23_pw_'+L.msid.toLowerCase(),L.pw);}}rootH=await idbGet('root')||null;}catch(e){}
-  try{const h=await idbGet('dir');if(h){savedH=h;if((await h.queryPermission({mode:'readwrite'}))==='granted'){dir=h;await loadStore();}}}catch(e){}render();})();
+  try{dir=NEON;await loadStore();}catch(e){dir=NEON;window._bootErr=String(e.message||e);}render();})();
 </script>
 </body>
 </html>
