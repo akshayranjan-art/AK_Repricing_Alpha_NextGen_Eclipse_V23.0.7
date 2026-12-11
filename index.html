@@ -235,6 +235,23 @@ table.g td.cmp.edc{background:#fff;color:var(--tx);box-shadow:inset 0 -2px 0 #fd
 @keyframes el-fl{0%,100%{transform:perspective(700px) rotateY(-5deg) rotateX(1.5deg)}50%{transform:perspective(700px) rotateY(5deg) rotateX(-1.5deg) translateY(-2px)}}
 @media (prefers-reduced-motion: reduce){.ecl-logo,.ecl-logo *{animation:none!important}}
 .brand .ecl-logo{margin-right:4px}
+/* calendar with saved dates in light green */
+input[type=date]::-webkit-calendar-picker-indicator{display:none}
+.calbtn{border:0;background:rgba(255,255,255,.18);color:inherit;border-radius:8px;padding:3px 7px;cursor:pointer;font-size:13px;line-height:1}
+.calpop{position:fixed;z-index:99999;background:#fff;color:#1f2937;border:1px solid #d1d5db;border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.28);padding:10px;width:264px;font:13px system-ui,Segoe UI,Arial}
+.calpop .ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-weight:800}
+.calpop .ch button{border:0;background:#f3f4f6;border-radius:8px;width:30px;height:28px;cursor:pointer;font-weight:800}
+.calpop .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.calpop .cg b{font-size:11px;color:#6b7280;padding:3px 0}
+.calpop .cg button{border:0;background:transparent;border-radius:8px;height:30px;cursor:pointer;color:#111827;font-weight:600}
+.calpop .cg button.o{color:#9ca3af}
+.calpop .cg button.has{background:#bbf7d0;color:#14532d;font-weight:800}
+.calpop .cg button.sel{outline:2px solid #ea580c}
+.calpop .cg button.td{box-shadow:inset 0 0 0 1px #6b7280}
+.calpop .cg button:hover{filter:brightness(.93)}
+.calpop .cf{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11.5px;color:#374151}
+.calpop .cf button{border:0;background:#f3f4f6;border-radius:8px;padding:5px 10px;cursor:pointer;font-weight:700}
+.calpop .lg{display:inline-block;width:11px;height:11px;border-radius:3px;background:#bbf7d0;border:1px solid #86efac;vertical-align:-1px;margin-right:4px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
 </head>
@@ -434,8 +451,10 @@ let HUBANN='';
 function setHubAnn(S){const a=S&&S.announce,t=(a&&a.on&&a.text)?String(a.text):'';if(t===HUBANN)return;HUBANN=t;
   const m=document.getElementById('main');if(!m)return;const q=m.querySelector(':scope > .marq'),txt=HUBANN||(cfg&&cfg.announce)||'';
   if(q){if(txt)q.querySelector('span').innerHTML=ic('bell',15)+' '+esc(txt);else q.remove();}else if(txt)m.insertAdjacentHTML('afterbegin',tamperBanner());}
-async function hubAnn(){const s=await hubJ(HUB_SLUG+'.settings.json');if(s)setHubAnn(s);}
-setTimeout(hubAnn,500);setInterval(hubAnn,120000);
+async function hubAnn(){let a=null;try{a=await crc('ann',{});}catch(e){}
+  if(a&&a.on&&a.text){setHubAnn({announce:{on:true,text:a.text}});return;}
+  const s=await hubJ(HUB_SLUG+'.settings.json');if(s)setHubAnn(s);else if(a)setHubAnn({announce:{on:false,text:''}});}
+setTimeout(hubAnn,500);setInterval(hubAnn,60000);
 /* ---------------- auth ---------------- */
 const cachedPw=m=>{const s=localStorage.getItem('rp23_pw_'+String(m).toLowerCase());if(!s)return '';try{return decodeURIComponent(escape(atob(s)));}catch(e){return '';}};
 async function tryLogin(pc,msid,pw,pw2,remember,say){
@@ -1133,6 +1152,25 @@ function importUsers(){const inp=document.createElement('input');inp.type='file'
       if(!u){u={msid:m,empId:'',name:m,email:'',team:'',pc:'',role:'Employee',pw:'',validTill:cfg.expiry,active:true,perms:NEWPERMS(),created:new Date().toISOString()};users.push(u);ad++;}else up++;
       const g=n=>ix(n)>=0?c[ix(n)]:'';if(g('name'))u.name=g('name');if(g('employee'))u.empId=g('employee');if(g('email'))u.email=g('email');if(g('team'))u.team=g('team');if(g('pc'))u.pc=g('pc');if(g('valid'))u.validTill=anyDate(g('valid'))||u.validTill;if(/lead/i.test(g('role')))u.role='Lead';}
     await saveUsers('import');await log('USERS IMPORT',`${ad} new, ${up} updated`);toast(`${ad} added · ${up} updated`);render();};inp.click();}
+
+/* ---------------- calendar: saved dates in light green ---------------- */
+let _calS=null,_calAt=0;
+async function calSaved(){if(_calS&&Date.now()-_calAt<30000)return _calS;try{_calS=new Set(await savedDates());_calAt=Date.now();}catch(e){_calS=_calS||new Set();}return _calS;}
+function closeCal(){const o=document.querySelector('.calpop');if(o)o.remove();}
+async function openCal(inp){closeCal();const saved=await calSaved();let v=inp.value||iso(),[y,m]=v.split('-').map(Number);let M=m-1,Y=y;
+  const pop=document.createElement('div');pop.className='calpop';document.body.appendChild(pop);
+  const place=()=>{const r=inp.getBoundingClientRect();pop.style.left=Math.max(6,Math.min(innerWidth-276,r.left))+'px';pop.style.top=Math.min(innerHeight-340,r.bottom+6)+'px';};
+  const draw=()=>{const first=new Date(Y,M,1),start=new Date(Y,M,1-first.getDay()),today=iso();let h=`<div class="ch"><button type="button" data-n="-1">‹</button><span>${first.toLocaleString('en-GB',{month:'long',year:'numeric'})}</span><button type="button" data-n="1">›</button></div><div class="cg">`+['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<b>${x}</b>`).join('');
+    for(let i=0;i<42;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=iso(d);h+=`<button type="button" data-d="${k}" class="${d.getMonth()!==M?'o ':''}${saved.has(k)?'has ':''}${k===inp.value?'sel ':''}${k===today?'td':''}">${d.getDate()}</button>`;}
+    h+=`</div><div class="cf"><span><i class="lg"></i>data saved</span><button type="button" data-t="1">Today</button></div>`;pop.innerHTML=h;place();};
+  draw();
+  pop.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n){M+=+b.dataset.n;if(M<0){M=11;Y--;}if(M>11){M=0;Y++;}return draw();}
+    const k=b.dataset.d||(b.dataset.t?iso():'');if(!k)return;inp.value=k;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));closeCal();};
+  setTimeout(()=>{const off=e=>{if(!pop.contains(e.target)&&e.target!==inp&&!(e.target.classList&&e.target.classList.contains('calbtn'))){closeCal();document.removeEventListener('mousedown',off,true);}};document.addEventListener('mousedown',off,true);},0);
+}
+function enhanceDates(){$$('input[type=date]:not([data-cal])').forEach(i=>{i.dataset.cal='1';const b=document.createElement('button');b.type='button';b.className='calbtn';b.title='Calendar · green = data saved';b.textContent='📅';b.onclick=e=>{e.preventDefault();e.stopPropagation();openCal(i);};i.insertAdjacentElement('afterend',b);});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCal();});
+new MutationObserver(()=>{clearTimeout(window._calT);window._calT=setTimeout(enhanceDates,60);}).observe(document.documentElement,{childList:true,subtree:true});
 
 /* ---------------- boot ---------------- */
 window.addEventListener('beforeunload',e=>{if(me&&cur.dirty){e.preventDefault();e.returnValue='';}});
