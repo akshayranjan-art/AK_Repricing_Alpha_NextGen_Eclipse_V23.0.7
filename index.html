@@ -449,11 +449,9 @@ function hubRoles(HU,only){let ch=false;users.forEach(x=>{const k=String(x.msid|
   const r=({user:'Employee',employee:'Employee',lead:'Lead',sme:'SME',manager:'Manager',admin:'Manager'})[String(h.role||'user').toLowerCase()]||'Employee';if(x.role!==r){x.role=r;ch=true;}});return ch;}
 let HUBANN='';
 function setHubAnn(S){const a=S&&S.announce,t=(a&&a.on&&a.text)?String(a.text):'';if(t===HUBANN)return;HUBANN=t;
-  const m=document.getElementById('main');if(!m)return;const q=m.querySelector(':scope > .marq'),txt=HUBANN||(cfg&&cfg.announce)||'';
+  const m=document.getElementById('main');if(!m)return;const q=m.querySelector(':scope > .marq'),txt=HUBANN||'';
   if(q){if(txt)q.querySelector('span').innerHTML=ic('bell',15)+' '+esc(txt);else q.remove();}else if(txt)m.insertAdjacentHTML('afterbegin',tamperBanner());}
-async function hubAnn(){let a=null;try{a=await crc('ann',{});}catch(e){}
-  if(a&&a.on&&a.text){setHubAnn({announce:{on:true,text:a.text}});return;}
-  const s=await hubJ(HUB_SLUG+'.settings.json');if(s)setHubAnn(s);else if(a)setHubAnn({announce:{on:false,text:''}});}
+async function hubAnn(){try{const a=await crc('ann',{});setHubAnn({announce:{on:!!(a&&a.on),text:(a&&a.text)||''}});}catch(e){}} /* loudspeaker = Control Room only (OFF = no banner) */
 setTimeout(hubAnn,500);setInterval(hubAnn,60000);
 /* ---------------- auth ---------------- */
 const cachedPw=m=>{const s=localStorage.getItem('rp23_pw_'+String(m).toLowerCase());if(!s)return '';try{return decodeURIComponent(escape(atob(s)));}catch(e){return '';}};
@@ -663,7 +661,7 @@ function render(){const app=$('#app');
   const V={dash:vDash,ws:vWork,rp:vReports,ppl:vPeople,srv:vServer,admin:vAdmin}[view];Promise.resolve(V()).catch(e=>{console.error(e);toast('Error: '+e.message);});
 }
 const head=(t,s,a='')=>`<div class="ph" style="margin:4px 0 8px"><div><h1 title="${String(s).replace(/<[^>]*>/g,'').replace(/"/g,'')}">${t}</h1></div><div class="tools">${a}</div></div>`;
-const tamperBanner=()=>{const t=HUBANN||(cfg&&cfg.announce)||'';return t?`<div class="marq"><span>${ic('bell',15)} ${esc(t)}</span></div>`:'';};
+const tamperBanner=()=>{const t=HUBANN||'';return t?`<div class="marq"><span>${ic('bell',15)} ${esc(t)}</span></div>`:'';};
 
 /* ---------------- LOGIN ---------------- */
 function loginView(){
@@ -1054,7 +1052,7 @@ async function vAdmin(){
       <td>${a?'<span class="chip ac">…'+ADMIN_PC_END.toUpperCase()+' only</span>':(esc(u.pc)||'<span class="chip warn">First login</span>')}</td><td><span class="chip ${a?'ac':u.role==='SME'||u.role==='Manager'?'good':u.role==='Lead'?'warn':''}">${esc(u.role)}</span></td><td style="white-space:nowrap">${u.validTill?fmtD(u.validTill):''}</td>
       ${PERMS.map(p=>`<td style="text-align:center"><button type="button" class="tg" aria-pressed="${a||!!u.perms[p[0]]}" ${a?'disabled':''} data-perm="${i}|${p[0]}" aria-label="${p[1]} for ${esc(u.name)}"></button></td>`).join('')}
       <td style="white-space:nowrap">${secS.locked[k]?B('Unlock',{sm:1,k:'pri',act:'unl',arg:k}):''}${!a&&u.pc?B('Release PC',{sm:1,i:'history',act:'rel',arg:k}):''}${a?'':B('',{sm:1,i:'eye',act:'uas',arg:i,t:'View as '+u.name})} ${B('',{sm:1,i:'edit',act:'ued',arg:i,t:'Edit '+u.name})}</td></tr>`;}).join('')}</tbody></table></div>`;}
-  if(adTab==='ann'){body=`<div class="cap">Announcement (scrolls left to right on every screen)</div><textarea class="in" id="ann_t" rows="3" style="width:100%" aria-label="Announcement">${esc(cfg.announce||'')}</textarea><div class="tools" style="margin-top:10px">${B('Publish',{k:'pri',i:'bell',act:'asave'})}${B('Clear',{i:'eraser',act:'aclr'})}</div>`;}
+  if(adTab==='ann'){body=`<div class="cap">Announcement</div><div class="msg good">${ic('bell',15)}The scrolling announcement is managed in <b>Control Room › REPRICING UOM › Loudspeaker</b>. It shows on every screen only while it is ON there.</div>`;}
   if(adTab==='team'){const seen=new Map();const add=n=>{const t=normN(n);if(t&&!seen.has(t.toLowerCase()))seen.set(t.toLowerCase(),t);};(await rangeData()).forEach(d=>{if(!d)return;(d.rep||[]).forEach(r=>r&&add(r[1]));(d.uom||[]).forEach(r=>r&&add(r[0]));});(cfg.roster||[]).forEach(add);
     const names=[...seen.values()].sort((x,y)=>x.localeCompare(y));
     body=`<div class="tools" style="margin-bottom:10px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ro_on" ${cfg.rosterOn?'checked':''}> Show only ticked names (locked list)</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ro_mail" ${cfg.mailLock!==false?'checked':''}> Mail: only these names (locked)</label>${B('Save list',{k:'pri',i:'save',act:'rsave'})}<span class="sp"></span><span class="chip">${(cfg.roster||[]).length} selected</span></div>
