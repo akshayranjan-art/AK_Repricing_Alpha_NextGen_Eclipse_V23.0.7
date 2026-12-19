@@ -104,13 +104,20 @@ async function idbSet(k,v){const d=await idb();return new Promise(r=>{const t=d.
 async function idbGet(k){const d=await idb();return new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);});}
 async function dh(p,c=true){let h=dir;for(const x of p.split('/').filter(Boolean))h=await h.getDirectoryHandle(x,{create:c});return h;}
 /* ---- Control Room server: Users + Security + Logs live there (not in the OneDrive folder) ---- */
-const CR_URL='https://'+'alpha-control-room-7-7-7'+'.pages.dev';
-const NEON={name:'Control Room · Cloudflare D1',cr:1};
+/* Control Room has two links (same server, same Neon data): Cloudflare first, Vercel as backup (office network) */
+const CR_URLS=['https://'+'alpha-control-room-7-7-7'+'.pages.dev','https://'+'alpha-control-room'+'.vercel.app'];
+let CR_URL=(()=>{try{return localStorage.getItem('rp_cr')||CR_URLS[0]}catch(e){return CR_URLS[0]}})();
+const NEON={name:'Control Room · Neon',cr:1};
 const crPath=p=>p!=='README_DO_NOT_EDIT.txt'&&!/^Backups\//.test(p);
-async function crc(op,x){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
-  try{const r=await fetch(CR_URL+'/api/rpx',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({op,tool:HUB_TOOL,key:HUB_KEY},x||{})),signal:c.signal});
-    const j=await r.json();if(!j.ok)throw new Error(j.err||'error');return j.r||{};}
-  catch(e){throw new Error('Control Room server: '+(e.name==='AbortError'?'timeout':e.message||e));}finally{clearTimeout(t);}}
+async function crOne(url,op,x){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+  try{const r=await fetch(url+'/api/rpx',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({op,tool:HUB_TOOL,key:HUB_KEY},x||{})),signal:c.signal});
+    const j=await r.json();return j;}finally{clearTimeout(t);}}
+async function crc(op,x){let last=null;
+  for(const url of [CR_URL].concat(CR_URLS.filter(u=>u!==CR_URL))){
+    let j;try{j=await crOne(url,op,x);}catch(e){last=e;continue;} /* link not reachable: try the other one */
+    if(url!==CR_URL){CR_URL=url;try{localStorage.setItem('rp_cr',url)}catch(e){}}
+    if(!j.ok)throw new Error('Control Room server: '+(j.err||'error'));return j.r||{};}
+  throw new Error('Control Room server: '+(last&&last.name==='AbortError'?'timeout':(last&&last.message)||'not reachable'));}
 async function rawR(p){if(!crPath(p))return null;const r=await crc('get',{path:p});return r.text==null?null:r.text;}
 async function rawW(p,t){if(!crPath(p))return;await crc('put',{path:p,text:t});}
 let srvErr='';
