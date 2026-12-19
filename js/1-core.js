@@ -107,7 +107,7 @@ async function dh(p,c=true){let h=dir;for(const x of p.split('/').filter(Boolean
 /* Control Room has two links (same server, same Neon data): Cloudflare first, Vercel as backup (office network) */
 const CR_URLS=['https://'+'alpha-control-room-7-7-7'+'.pages.dev','https://'+'alpha-control-room'+'.vercel.app'];
 let CR_URL=(()=>{try{return localStorage.getItem('rp_cr')||CR_URLS[0]}catch(e){return CR_URLS[0]}})();
-const NEON={name:'Control Room · Optum',cr:1};
+const NEON={name:' data',cr:1};
 const crPath=p=>p!=='README_DO_NOT_EDIT.txt'&&!/^Backups\//.test(p);
 async function crOne(url,op,x){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
   try{const r=await fetch(url+'/api/rpx',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({op,tool:HUB_TOOL,key:HUB_KEY},x||{})),signal:c.signal});
