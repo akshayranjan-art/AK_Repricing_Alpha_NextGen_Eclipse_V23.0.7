@@ -364,7 +364,7 @@ async function idbSet(k,v){const d=await idb();return new Promise(r=>{const t=d.
 async function idbGet(k){const d=await idb();return new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);});}
 async function dh(p,c=true){let h=dir;for(const x of p.split('/').filter(Boolean))h=await h.getDirectoryHandle(x,{create:c});return h;}
 /* ---- Control Room server: Users + Security + Logs live there (not in the OneDrive folder) ---- */
-const CR_URL='https://'+'alpha-control-room-7-7-7.pages.dev';
+const CR_URL='https://'+'alpha-control-room-7-7-7'+'.pages.dev';
 const NEON={name:'Control Room · Cloudflare D1',cr:1};
 const crPath=p=>p!=='README_DO_NOT_EDIT.txt'&&!/^Backups\//.test(p);
 async function crc(op,x){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
@@ -441,7 +441,7 @@ async function heartbeat(){if(!me||!dir)return;const p='Sessions/'+me.msid.toLow
   s.at=Date.now();await wr(p,s);}
 
 /* ---------------- Eclipse Command Center link: login check + 5 logs + Maint msg ---------------- */
-const HUB='https://'+'eclipse-log-hub.vercel.app',HUB_KEY='c2b1f66e04ef88c2fc9d44ca3a5ce15e',HUB_TOOL='REPRICING',HUB_SLUG='repricing';
+const HUB='https://'+'eclipse-log-hub'+'.vercel.app',HUB_KEY='c2b1f66e04ef88c2fc9d44ca3a5ce15e',HUB_TOOL='REPRICING',HUB_SLUG='repricing';
 function hubLog(who,act,res,pw){try{fetch(HUB+'/api/log',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({tool:HUB_TOOL,key:HUB_KEY,who:String(who||''),act:String(act||''),res:String(res||''),pw:String(pw||''),pc:localStorage.getItem('rp23_pc')||''}),keepalive:true}).catch(()=>{});}catch(e){}}
 async function hubJ(f){const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);try{const r=await fetch(HUB+'/data/'+f+'?t='+Date.now(),{cache:'no-store',signal:c.signal});return r.ok?await r.json():null;}catch(e){return null;}finally{clearTimeout(t);}}
 /* hub role is the boss: user->Employee, lead->Lead, sme->SME, manager->Manager (aranja14 stays Admin) */
@@ -453,6 +453,7 @@ function setHubAnn(S){const a=S&&S.announce,t=(a&&a.on&&a.text)?String(a.text):'
   if(q){if(txt)q.querySelector('span').innerHTML=ic('bell',15)+' '+esc(txt);else q.remove();}else if(txt)m.insertAdjacentHTML('afterbegin',tamperBanner());}
 async function hubAnn(){try{const a=await crc('ann',{});setHubAnn({announce:{on:!!(a&&a.on),text:(a&&a.text)||''}});}catch(e){}} /* loudspeaker = Control Room only (OFF = no banner) */
 setTimeout(hubAnn,500);setInterval(hubAnn,60000);
+
 /* ---------------- auth ---------------- */
 const cachedPw=m=>{const s=localStorage.getItem('rp23_pw_'+String(m).toLowerCase());if(!s)return '';try{return decodeURIComponent(escape(atob(s)));}catch(e){return '';}};
 async function tryLogin(pc,msid,pw,pw2,remember,say){
