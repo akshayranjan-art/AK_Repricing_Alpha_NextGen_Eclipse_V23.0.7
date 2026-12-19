@@ -38,7 +38,7 @@ function loginView(){
     <div style="margin-top:12px;color:#f5d0b0;font-size:13px;line-height:1.6;max-width:360px">Repricing, UOM Summary, downtime and weekly targets — in one place, on an encrypted server.</div></div>
     <div class="tools"><span class="ver">${APP.ver}</span><span style="font-size:12px;color:#f5d0b0">Valid till ${fmtD(APP.expiry)}</span></div></div>
    <div class="lright"><h2>Sign in</h2><div class="sub" style="margin-top:-6px">One ID · one user · one PC</div>
-    <div class="msg ${window._bootErr&&!cfg?'bad':'good'}">${window._bootErr&&!cfg?ic('x',15)+'Control Room server problem: '+esc(window._bootErr)+' — press Login to retry':ic('check',15)+'Server: Control Room (Optum) · always connected'}</div>
+    <div class="msg ${window._bootErr&&!cfg?'bad':'good'}">${window._bootErr&&!cfg?ic('x',15)+'Control Room server problem: '+esc(window._bootErr)+' — press Login to retry':ic('check',15)+'Server: · always connected'}</div>
 
     <div class="fld"><label for="lmsid">MSID</label><div class="inp">${ic('user')}<input id="lmsid" value="${esc(msid)}" placeholder="Your MSID" autocomplete="off"></div></div>
     <div id="ladm" class="${isAdmId(msid)?'':'hidden'}">
