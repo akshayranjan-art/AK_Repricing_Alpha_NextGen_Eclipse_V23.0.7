@@ -113,11 +113,12 @@ const crPath=p=>p!=='README_DO_NOT_EDIT.txt'&&!/^Backups\//.test(p);
 async function crOne(url,op,x){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
   try{const r=await fetch(url+'/api/rpx',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({op,tool:HUB_TOOL,key:HUB_KEY,s:SESS},x||{})),signal:c.signal});
     const j=await r.json();return j;}finally{clearTimeout(t);}}
-async function crc(op,x){let last=null;const why=[];const nm=u=>/vercel/.test(u)?'Vercel':'Cloudflare';
-  for(const url of [CR_URL].concat(CR_URLS.filter(u=>u!==CR_URL))){
+const OWN=location.origin; /* this tool's own server (functions/api/rpx.js) comes first; Control Room links are the backup */
+async function crc(op,x){let last=null;const why=[];const nm=u=>u===OWN?'Own server':/vercel/.test(u)?'Vercel':'Cloudflare';
+  for(const url of [OWN,CR_URL].concat(CR_URLS.filter(u=>u!==CR_URL&&u!==OWN)).filter((u,i,a)=>/^https?:/.test(u)&&a.indexOf(u)===i)){
     let j;try{j=await crOne(url,op,x);}catch(e){last=e;why.push(nm(url)+': '+(e.name==='AbortError'?'timeout':e.message));continue;} /* link not reachable: try the other one */
-    if(url!==CR_URL&&j.ok){CR_URL=url;try{localStorage.setItem('rp_cr',url)}catch(e){}}
-    if(!j.ok&&/bad key|not stored on the Control Room|Unknown op|not the saved link/i.test(j.err||'')){last=new Error(j.err);why.push(nm(url)+': '+j.err);continue;} /* that Control Room link runs older code: try the other link */
+    if(url!==CR_URL&&url!==OWN&&j.ok){CR_URL=url;try{localStorage.setItem('rp_cr',url)}catch(e){}}
+    if(!j.ok&&/bad key|not stored on the Control Room|Unknown op|not the saved link|Database not connected/i.test(j.err||'')){last=new Error(j.err);why.push(nm(url)+': '+j.err);continue;} /* that Control Room link runs older code: try the other link */
     if(!j.ok){if(/Session expired/i.test(j.err||'')&&me){SESS='';setTimeout(()=>{toast('Session expired. Please sign in again.');me=null;asUser=null;render();},0);}throw new Error(j.err||'Control Room server error');}return j.r||{};}
   throw new Error('Control Room server not reachable · '+(why.join(' | ')||'no answer'));}
 async function rawR(p){if(!crPath(p))return null;const r=await crc('get',{path:p});return r.text==null?null:r.text;}
