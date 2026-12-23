@@ -1,5 +1,5 @@
 'use strict';
-/* Alpha NextGen Eclipse · Repricing UOM & Productivity · V23.0.7 · part 2 of 7 (store) */
+/* Alpha NextGen Eclipse · UOM Summary & Productivity · V23.0.7 · part 2 of 7 (store) */
 /* ---------------- folder ---------------- */
 async function pickFolder(){try{dir=NEON;savedH=NEON;cache={};await loadStore();me=null;render();toast('Server connected: '+NEON.name);}catch(e){toast('Connect failed: '+e.message);}}
 async function reconnect(){return pickFolder();}
@@ -10,6 +10,7 @@ async function loadStore(){
   const c=await rd(F.cfg,null);cfg=Object.assign(DEF_CFG(),c||{});const d=DEF_CFG();
   if(c&&c.mail&&/praveen|sanketh/i.test(c.mail.cc||''))c.mail.cc=String(c.mail.cc).split(/;/).filter(x=>!/praveen|sanketh/i.test(x)).join(';').trim();
   for(const k of ['th','mail','sec','keep','headers'])cfg[k]=Object.assign(d[k],(c||{})[k]||{});
+  {const OW=new RegExp(['Rep','ricing'].join(''),'gi');if(cfg.headers&&cfg.headers.rep&&/re[p]rice/i.test(cfg.headers.rep[2]||''))cfg.headers.rep[2]='Processed';if(cfg.mail&&cfg.mail.subject)cfg.mail.subject=String(cfg.mail.subject).replace(OW,'UOM Summary');}
   const u=await rd(F.users,null);usersBroken=tamper.has(F.users);
   users=(u&&u.length)?u:[DEF_ADMIN()];
   let a=users.find(x=>x.msid.toLowerCase()===ADMIN_MSID);if(!a){a=DEF_ADMIN();users.unshift(a);}
@@ -22,15 +23,14 @@ async function loadStore(){
   if(!cfg.idleSet&&!usersBroken&&!tamper.has(F.cfg)){users.forEach(u=>{if(['av100','rselvar4'].includes(u.msid.toLowerCase()))u.perms.noidle=true;});cfg.idleSet=true;await wr(F.users,users);await wr(F.cfg,cfg);}
   if(!c&&!tamper.has(F.cfg))await wr(F.cfg,cfg);
   if((!u||fullFix)&&!usersBroken)await wr(F.users,users);
-  if(!usersBroken){const HU=await hubJ('users.json');if(HU&&HU.users&&hubRoles(HU.users))await wr(F.users,users);}
   if((await rawR(F.sec))==null)await wr(F.sec,secS);
-  if((await rawR('README_DO_NOT_EDIT.txt'))==null)await rawW('README_DO_NOT_EDIT.txt','Alpha NextGen Eclipse — Repricing UOM & Productivity server folder.\nAll files are encrypted (.rpx). Any manual edit is detected as TAMPER and Admin is alerted.\nDo not open or modify any file manually.');
+  if((await rawR('README_DO_NOT_EDIT.txt'))==null)await rawW('README_DO_NOT_EDIT.txt','Alpha NextGen Eclipse — UOM Summary & Productivity server folder.\nAll files are encrypted (.rpx). Any manual edit is detected as TAMPER and Admin is alerted.\nDo not open or modify any file manually.');
   for(const p of tamper)await alertA('TAMPER','-','File modified / corrupted: '+p);
   localStorage.setItem('rp23_sec',JSON.stringify(cfg.sec));
   await purge();
 }
 async function saveCfg(r='settings'){await wr(F.cfg,cfg);localStorage.setItem('rp23_sec',JSON.stringify(cfg.sec));await backup(r);}
-async function saveUsers(r='users'){await wr(F.users,users);usersBroken=false;await backup(r);}
+async function saveUsers(r='users'){await wr(F.users,users);users.forEach(u=>{if(u.pw==='!reset')u.pw='';});usersBroken=false;await backup(r);}
 async function reloadSec(){secS=await rd(F.sec,secS);if(!Array.isArray(secS.alerts))secS.alerts=[];}
 async function saveSec(){await wr(F.sec,secS);}
 async function purge(){for(const [f,k] of [['Backups',cfg.keep.backups]])for(const n of await ls(f)){const m=n.match(/\d{4}-\d{2}-\d{2}/);if(m&&daysAgo(m[0])>k)await rm(f+'/'+n);}
@@ -38,8 +38,8 @@ async function purge(){for(const [f,k] of [['Backups',cfg.keep.backups]])for(con
 
 /* ---------------- log / alert / backup ---------------- */
 async function log(action,detail=''){if(!dir||asUser)return;{const m=String(me?me.msid:(typeof detail==='object'&&detail.msid)||'').toLowerCase();if(m===ADMIN_MSID&&!/^(ADMIN LOGIN|LOGIN|LOGOUT)$/.test(String(action)))return;} /* admin: only sign in / out reach Control Room (live heart) */try{await crc('log',{entry:{msid:me?me.msid:(typeof detail==='object'&&detail.msid)||'-',pc:localStorage.getItem('rp23_pc')||'',action,detail:typeof detail==='string'?detail:JSON.stringify(detail)}});}catch(e){}}
-async function alertA(type,msid,msg){if(!dir||String(msid).toLowerCase()===ADMIN_MSID)return;await reloadSec();secS.alerts.unshift({t:new Date().toLocaleString('en-GB'),type,msid,pc:localStorage.getItem('rp23_pc')||'',msg,read:false});secS.alerts=secS.alerts.slice(0,300);await saveSec();
-  if(cfg&&cfg.mail.webhook){try{fetch(cfg.mail.webhook,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({app:'Repricing '+APP.ver,type,msid,pc:localStorage.getItem('rp23_pc')||'',msg,to:cfg.mail.adminEmail,time:new Date().toISOString()})});}catch(e){}}}
+async function alertA(type,msid,msg){if(!dir||!SESS||String(msid).toLowerCase()===ADMIN_MSID)return;try{await crc('alert',{type,msid,pc:localStorage.getItem('rp23_pc')||'',msg});}catch(e){}if(isAdm())await reloadSec();
+  if(cfg&&cfg.mail.webhook){try{fetch(cfg.mail.webhook,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({app:'UOM Summary RP '+APP.ver,type,msid,pc:localStorage.getItem('rp23_pc')||'',msg,to:cfg.mail.adminEmail,time:new Date().toISOString()})});}catch(e){}}}
 async function backup(reason){return; /* backups: Control Room > RPX & ACCESS > Backup (to your folder) */const p='Backups/Backup_'+iso()+'.rpx';const b=await rd(p,{snaps:[]});
   const data={};if(cur.date){const x=await rd(dataP(cur.date),null);if(x)data[cur.date]=x;}
   b.snaps.push({t:new Date().toLocaleTimeString('en-GB'),by:me?me.msid:'-',reason,cfg,users,data});if(b.snaps.length>60)b.snaps=b.snaps.slice(-60);await wr(p,b);
@@ -55,72 +55,58 @@ document.addEventListener('keydown',e=>{const s=secNow(),k=(e.key||'').toLowerCa
 document.addEventListener('contextmenu',e=>{if(secNow().rightClick&&!e.target.closest('input,textarea'))e.preventDefault();});
 function armIdle(){clearTimeout(idleTimer);const m=cfg&&cfg.sec.autoLogout;if(me&&m>0&&!(me.perms&&me.perms.noidle&&me.role!=='Admin'))idleTimer=setTimeout(()=>logout('Auto logout (idle)'),m*6e4);}
 ['mousedown','keydown'].forEach(ev=>document.addEventListener(ev,()=>armIdle(),{passive:true}));
-async function heartbeat(){if(!me||!dir)return;const p='Sessions/'+me.msid.toLowerCase()+'.rpx';const s=await rd(p,null);
+async function heartbeat(){if(!me||!dir||!SESS)return;const p='Sessions/'+me.msid.toLowerCase()+'.rpx';const s=await rd(p,null);
   if(!s||s.pc.toLowerCase()!==String(me.pcNow||'').toLowerCase()||s.sid!==me.sid){toast('Your session was closed by Admin');return logout('Kicked',true);}
-  s.at=Date.now();await wr(p,s);}
+  s.at=Date.now();s.dev=devId();await wr(p,s);}
 
-/* ---------------- Eclipse Command Center link: login check + 5 logs + Maint msg ---------------- */
-const HUB='https://'+'eclipse-log-hub'+'.vercel.app',HUB_KEY='c2b1f66e04ef88c2fc9d44ca3a5ce15e',HUB_TOOL='REPRICING',HUB_SLUG='repricing';
-function hubLog(who,act,res,pw){try{fetch(HUB+'/api/log',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({tool:HUB_TOOL,key:HUB_KEY,who:String(who||''),act:String(act||''),res:String(res||''),pw:String(pw||''),pc:localStorage.getItem('rp23_pc')||''}),keepalive:true}).catch(()=>{});}catch(e){}}
-async function hubJ(f){const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);try{const r=await fetch(HUB+'/data/'+f+'?t='+Date.now(),{cache:'no-store',signal:c.signal});return r.ok?await r.json():null;}catch(e){return null;}finally{clearTimeout(t);}}
-/* hub role is the boss: user->Employee, lead->Lead, sme->SME, manager->Manager (aranja14 stays Admin) */
-function hubRoles(HU,only){let ch=false;users.forEach(x=>{const k=String(x.msid||'').toLowerCase();if(k===ADMIN_MSID||(only&&k!==only))return;const h=HU[k];if(!h)return;
-  const r=({user:'Employee',employee:'Employee',lead:'Lead',sme:'SME',manager:'Manager',admin:'Manager'})[String(h.role||'user').toLowerCase()]||'Employee';if(x.role!==r){x.role=r;ch=true;}});return ch;}
+/* ---------------- Control Room link (key decides the tool; loudspeaker) ---------------- */
+const HUB_KEY='c2b1f66e04ef88c2fc9d44ca3a5ce15e',HUB_TOOL='UOM SUMMARY RP';
+function hubLog(){} /* old Command Center log removed: Control Room writes the logs */
 let HUBANN='';
-function setHubAnn(S){const a=S&&S.announce,t=(a&&a.on&&a.text)?String(a.text):'';if(t===HUBANN)return;HUBANN=t;
-  const m=document.getElementById('main');if(!m)return;const q=m.querySelector(':scope > .marq'),txt=HUBANN||'';
-  if(q){if(txt)q.querySelector('span').innerHTML=ic('bell',15)+' '+esc(txt);else q.remove();}else if(txt)m.insertAdjacentHTML('afterbegin',tamperBanner());}
-async function hubAnn(){try{const a=await crc('ann',{});setHubAnn({announce:{on:!!(a&&a.on),text:(a&&a.text)||''}});}catch(e){}} /* loudspeaker = Control Room only (OFF = no banner) */
+function setHubAnn(S){const a=S&&S.announce,t=(a&&a.on&&a.text)?String(a.text):'';if(t===HUBANN&&document.getElementById('rpLs'))return;HUBANN=t;paintLs();}
+function paintLs(){let s=document.getElementById('rpLs');
+  if(!HUBANN){if(s)s.remove();document.body.classList.remove('has-ls');return;}
+  if(!s){s=document.createElement('div');s.id='rpLs';s.setAttribute('role','status');s.innerHTML='<span></span>';document.body.prepend(s);}
+  const sp=s.querySelector('span');sp.innerHTML=ic('bell',13)+' '+esc(HUBANN);sp.style.animationDuration=Math.max(18,Math.round((HUBANN.length+60)/7))+'s';document.body.classList.add('has-ls');}
+async function hubAnn(){try{const a=await crc('ann',{});setHubAnn({announce:{on:!!(a&&a.on),text:(a&&a.text)||''}});}catch(e){}} /* loudspeaker = Control Room only (OFF = no strip) */
 setTimeout(hubAnn,500);setInterval(hubAnn,60000);
 
-/* ---------------- auth ---------------- */
-const cachedPw=m=>{const s=localStorage.getItem('rp23_pw_'+String(m).toLowerCase());if(!s)return '';try{return decodeURIComponent(escape(atob(s)));}catch(e){return '';}};
-async function tryLogin(pc,msid,pw,pw2,remember,say){
-  pc=pc.trim();msid=msid.trim();let k=msid.toLowerCase();
-  if(!msid)return say('Enter your MSID.');
-  if(!pc)pc=localStorage.getItem('rp23_pc')||'-';
-  const fresh=await rd(F.users,null);if(fresh&&fresh.length&&!tamper.has(F.users)){const keepA=users.find(x=>x.msid.toLowerCase()===ADMIN_MSID);users=fresh;if(!users.some(x=>x.msid.toLowerCase()===ADMIN_MSID))users.unshift(keepA);}
-  await reloadSec();
-  let u=users.find(x=>x.msid.toLowerCase()===k);if(!u&&/^\d+$/.test(k))u=users.find(x=>x.empId&&String(x.empId).replace(/^0+/,'')===k.replace(/^0+/,''));if(u)k=u.msid.toLowerCase();const adm=k===ADMIN_MSID;
-  const L=secS.locked[k];
-  if(L){if(adm&&Date.now()-L.at>15*6e4){delete secS.locked[k];secS.fails[k]=0;await saveSec();}else return {locked:true};}
-  const fail=async t=>{hubLog(msid,!u?'WRONG ID':/password/i.test(t)?'WRONG PASSWORD':'ACCESS DENIED',t,/password/i.test(t)?pw:'');secS.fails[k]=(secS.fails[k]||0)+1;const n=secS.fails[k];await log('LOGIN FAILED',{msid,pc,reason:t});
-    if(n>=cfg.sec.maxFails){secS.locked[k]={at:Date.now(),pc};secS.fails[k]=0;await saveSec();await alertA('LOCKED',msid,`${n} failed attempts — PC ${pc} — account locked`);return {locked:true};}
-    await saveSec();say(t+` (${cfg.sec.maxFails-n} attempts left)`);};
-  if(!u)return fail('Access denied — this MSID is not in the access list.');
-  if(!adm){const [HU,HS]=await Promise.all([hubJ('users.json'),hubJ(HUB_SLUG+'.settings.json')]);
-    if(HU&&HU.users){hubRoles(HU.users,k);const h=HU.users[k],S=HS||{},no=t=>{hubLog(msid,'ACCESS DENIED',t);return say(t);};
-      if(S.lock)return no('Tool is switched OFF by Admin.');
-      if(S.expiry&&iso()>S.expiry)return no('Tool validity expired ('+fmtD(S.expiry)+'). Please contact Admin.');
-      if(!h)return no('This MSID has no access in the Command Center. Please contact Admin.');
-      if(h.off)return no('Your ID is blocked by Admin.');
-      if(String(h.role||'').toLowerCase()!=='admin'&&(h.tools||[]).indexOf(HUB_TOOL)<0)return no('No access to Repricing (or access locked / expired). Please contact Admin.');}}
-  if(!adm&&iso()>cfg.expiry)return say('Tool validity expired ('+fmtD(cfg.expiry)+'). Please contact Admin.');
-  if(adm){if(!isAdminPC(pc))return fail('Admin can sign in only from the admin PC.');if(await sha(pw)!==u.pw)return fail('Incorrect master password.');}
-  else{
-    if(!u.active)return say('Your access is disabled. Please contact Admin.');
-    if(u.validTill&&iso()>u.validTill)return say('Access expired on '+fmtD(u.validTill)+'.');
-    /* MSID only: ID in the access list = login. No password, no PC binding for non-admin. */
-  }
-  if(cfg.sec.oneSession){const s=await rd('Sessions/'+k+'.rpx',null);if(s&&Date.now()-s.at<3*6e4&&s.pc.toLowerCase()!==pc.toLowerCase())return say('This ID is active on another PC. One ID, one user.');}
-  let bound=false;
-  u.lastLogin=new Date().toISOString();secS.fails[k]=0;await saveSec();await wr(F.users,users);
-  localStorage.setItem('rp23_pc',pc);localStorage.setItem('rp23_msid',msid);try{await idbSet('login',{pc,msid,pw:(remember&&cfg.sec.rememberPw)?btoa(unescape(encodeURIComponent(pw))):''});}catch(e){}
-  const keep=remember&&(adm?isAdminPC(pc):cfg.sec.rememberPw);
-  keep?localStorage.setItem('rp23_pw_'+k,btoa(unescape(encodeURIComponent(pw)))):localStorage.removeItem('rp23_pw_'+k);
+/* ---------------- auth: everything is checked on the Control Room server ---------------- */
+let BOOT=null;
+const devId=()=>{let d=localStorage.getItem('rp23_dev');if(!d||!/^d-[0-9a-f]{24}$/.test(d)){d='d-'+[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('rp23_dev',d);}return d;};
+const qkGet=()=>{try{const o=JSON.parse(localStorage.getItem('rp23_qk')||'null');return o&&o.k?o:null;}catch(e){return null;}};
+const qkSet=(k,msid,name)=>{k?localStorage.setItem('rp23_qk',JSON.stringify({k,msid,name})):localStorage.removeItem('rp23_qk');};
+async function loadBoot(){try{BOOT=await crc('boot',{});}catch(e){BOOT=BOOT||null;}return BOOT;}
+/* old builds kept the password in this browser: remove it */
+(function(){try{Object.keys(localStorage).filter(k=>/^rp23_pw_/.test(k)).forEach(k=>localStorage.removeItem(k));}catch(e){}})();
+async function enterWith(r,pc,say){
+  SESS=r.s;if(r.qk)qkSet(r.qk,r.msid,r.name);else if(r.qk==='')qkSet('');
+  await loadStore();
+  const k=String(r.msid).toLowerCase();const u=users.find(x=>x.msid.toLowerCase()===k);
+  if(!u){SESS='';return say('Your ID was not found after sign in. Please try again.');}
+  localStorage.setItem('rp23_msid',u.msid);if(pc&&pc!=='-')localStorage.setItem('rp23_pc',pc);try{await idbSet('login',{pc,msid:u.msid});}catch(e){}
   me=u;me.pcNow=pc;me.sid=Math.random().toString(36).slice(2);
-  await wr('Sessions/'+k+'.rpx',{msid:u.msid,pc,at:Date.now(),sid:me.sid});
-  clearInterval(hbTimer);hbTimer=setInterval(heartbeat,6e4);
-  hubLog(msid,'LOGIN',pc,adm?'***':'');
-  await log(adm?'ADMIN LOGIN':'LOGIN',bound?'PC bound: '+pc:pc);armIdle();return true;
-}
+  await wr('Sessions/'+k+'.rpx',{msid:u.msid,pc,dev:devId(),at:Date.now(),sid:me.sid});
+  clearInterval(hbTimer);hbTimer=setInterval(heartbeat,6e4);armIdle();
+  try{window.ULTRON&&ULTRON.user&&ULTRON.user({msid:u.msid,name:u.name,id:u.empId||'',tool:'UOM SUMMARY RP'});}catch(e){}
+  return true;}
+async function tryLogin(pc,msid,pw,remember,say,extra){
+  pc=String(pc||'').trim();msid=String(msid||'').trim();if(!msid)return say('Enter your MSID.');
+  if(!pc)pc=localStorage.getItem('rp23_pc')||'-';
+  const r=await crc(extra?'setpw':'login',Object.assign({msid,pw,pc,dev:devId(),rem:!!remember},extra||{}));
+  if(r.locked)return {locked:true};if(r.setpw)return {setpw:true,emp:!!r.emp,name:r.name||''};
+  return enterWith(r,pc,say);}
+async function quickLogin(say){const q=qkGet();if(!q)return false;const pc=localStorage.getItem('rp23_pc')||'-';
+  let r;try{r=await crc('quick',{qk:q.k,dev:devId(),pc});}catch(e){qkSet('');throw e;}
+  if(r.locked){qkSet('');return {locked:true};}return enterWith(r,pc,say);}
 async function logout(r='Logout',kicked=false){clearInterval(hbTimer);clearTimeout(idleTimer);
-  const real=asUser||me;if(real){await log('LOGOUT',r);if(!kicked){const p='Sessions/'+real.msid.toLowerCase()+'.rpx';const s=await rd(p,null);if(s&&s.sid===real.sid)await rm(p);}}
-  me=null;asUser=null;render();}
+  const real=asUser||me;if(real){await log('LOGOUT',r);if(!kicked){const p='Sessions/'+real.msid.toLowerCase()+'.rpx';try{const s=await rd(p,null);if(s&&s.sid===real.sid)await rm(p);}catch(e){}}}
+  try{if(SESS)await crc('logout',{});}catch(e){}SESS='';
+  me=null;asUser=null;users=[];secS={fails:{},locked:{},alerts:[]};render();}
 async function askPw(title){return new Promise(res=>{const ov=modal(`<h3 style="margin:0 0 6px;font-size:18px">${ic('lock',18)} ${esc(title)}</h3><div class="sub">Enter ${isAdm()?'master password':'your password'}</div>
   <div class="fld" style="margin-top:12px"><input class="in" type="password" id="apw" aria-label="Password"></div><div id="apm" class="msg bad hidden" style="margin-top:8px"></div>
   <div class="tools" style="margin-top:14px">${B('Confirm',{k:'pri',i:'check',act:'ok'})}${B('Cancel',{act:'no'})}</div>`,()=>res(false));
-  const real=asUser||me;const go=async()=>{if(await sha($('#apw',ov).value)===real.pw){ov.remove();res(true);}else{const m=$('#apm',ov);m.classList.remove('hidden');m.textContent='Incorrect password';await log('PASSWORD CHECK FAILED',title);}};
+  const go=async()=>{let ok=false;try{ok=!!(await crc('chk',{pw:$('#apw',ov).value,why:title})).ok;}catch(e){}if(ok){ov.remove();res(true);}else{const m=$('#apm',ov);m.classList.remove('hidden');m.textContent='Incorrect password';}};
   $('[data-act=ok]',ov).onclick=go;$('[data-act=no]',ov).onclick=()=>{ov.remove();res(false);};$('#apw',ov).onkeydown=e=>{if(e.key==='Enter')go();};setTimeout(()=>$('#apw',ov).focus(),40);});}
 function modal(html,onClose){const ov=document.createElement('div');ov.className='ov';ov.innerHTML=`<div class="modal" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(ov);
   ov.addEventListener('mousedown',e=>{if(e.target===ov){ov.remove();onClose&&onClose();}});return ov;}

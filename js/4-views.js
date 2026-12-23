@@ -1,5 +1,5 @@
 'use strict';
-/* Alpha NextGen Eclipse · Repricing UOM & Productivity · V23.0.7 · part 4 of 7 (views) */
+/* Alpha NextGen Eclipse · UOM Summary & Productivity · V23.0.7 · part 4 of 7 (views) */
 /* ---------------- RENDER ---------------- */
 function render(){const app=$('#app');
   if(!dir||!me){app.innerHTML=loginView();bindLogin();return;}
@@ -8,7 +8,7 @@ function render(){const app=$('#app');
   const unread=isAdm()?secS.alerts.filter(a=>!a.read).length:0;
   app.innerHTML=`${asUser?`<div style="background:#9d174d;color:#fff;padding:7px 14px;display:flex;gap:10px;justify-content:center;align-items:center;font-weight:700">${ic('eye',15)} Admin view-as: ${esc(me.name)} (${esc(me.msid)}) ${B('Back to Admin',{sm:1,act:'stopas',i:'shield'})}</div>`:''}
   <header class="hdr"><div class="hrow">
-    <div style="display:flex;flex-direction:column;gap:8px"><div class="brand">${eclLogo(11,'el-float')}<div><span class="ver">${APP.ver}</span><div class="t2"><span>Repricing UOM &amp; Productivity</span></div></div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><div class="brand">${eclLogo(11,'el-float')}<div><span class="ver">${APP.ver}</span><div class="t2"><span>UOM Summary &amp; Productivity</span></div></div></div>
       <div class="who"><div class="ava">${esc((me.name||me.msid).split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase())}</div><div><b>${esc(me.name)}</b><small>${esc(me.msid)} · ${esc(me.role)}${me.empId?' · '+esc(me.empId):''}</small></div></div></div>
     <div class="tools" style="gap:10px;align-self:flex-start">
       <div class="glass"><span class="lb">From</span><input type="date" id="rf" value="${range.from}" aria-label="From date"><span class="lb">To</span><input type="date" id="rt" value="${range.to}" aria-label="To date">
@@ -18,7 +18,7 @@ function render(){const app=$('#app');
       ${B('',{act:'logout',i:'logout',t:'Logout'})}
     </div></div></header>
   <div class="navwrap"><nav class="nav" aria-label="Main">${ok.map(n=>`<button type="button" class="b3 ${view===n[0]?'on':''}" aria-pressed="${view===n[0]}" data-nav="${n[0]}">${ic(n[2],16)}${n[1]}</button>`).join('')}</nav></div>
-  <main id="main"></main><footer>®® Alpha NextGen Eclipse · Repricing UOM &amp; Productivity ${APP.ver} · ${APP.build} · Valid till ${fmtD(cfg.expiry)}</footer>`;
+  <main id="main"></main><footer>®® Alpha NextGen Eclipse · UOM Summary &amp; Productivity ${APP.ver} · ${APP.build} · Valid till ${fmtD(cfg.expiry)}</footer>`;
   $$('[data-nav]').forEach(b=>b.onclick=async()=>{if(view==='ws'&&cur.dirty&&b.dataset.nav!=='ws'){}view=b.dataset.nav;render();});
   on('[data-act=logout]',()=>logout());on('[data-act=sync]',syncNow);on('[data-act=stopas]',stopAs);
   const setR=async(f,t)=>{if(f>t)[f,t]=[t,f];range={from:f,to:t};render();};
@@ -27,46 +27,96 @@ function render(){const app=$('#app');
   const V={dash:vDash,ws:vWork,rp:vReports,ppl:vPeople,srv:vServer,admin:vAdmin}[view];Promise.resolve(V()).catch(e=>{console.error(e);toast('Error: '+e.message);});
 }
 const head=(t,s,a='')=>`<div class="ph" style="margin:4px 0 8px"><div><h1 title="${String(s).replace(/<[^>]*>/g,'').replace(/"/g,'')}">${t}</h1></div><div class="tools">${a}</div></div>`;
-const tamperBanner=()=>{const t=HUBANN||'';return t?`<div class="marq"><span>${ic('bell',15)} ${esc(t)}</span></div>`:'';};
+const tamperBanner=()=>''; /* loudspeaker is the thin strip at the very top (#rpLs) */
 
 /* ---------------- LOGIN ---------------- */
 function loginView(){
-  const pc=localStorage.getItem('rp23_pc')||'',msid=localStorage.getItem('rp23_msid')||'',pw=msid&&isAdmId(msid)?cachedPw(msid):'';
+  const pc=localStorage.getItem('rp23_pc')||'',msid=localStorage.getItem('rp23_msid')||'',q=qkGet(),c=(BOOT&&BOOT.contact)||{n:'Akshay',m:'akshay.ranjan@uhc.com'};
   return `<div class="login"><div class="lbox">
-   <div class="lleft"><div class="brand" style="flex-direction:column;align-items:flex-start;gap:10px">${eclLogo(17,'el-float')}<div class="t2"><span>Repricing UOM &amp; Productivity</span></div></div>
+   <div class="lleft"><div class="brand" style="flex-direction:column;align-items:flex-start;gap:10px">${eclLogo(17,'el-float')}<div class="t2"><span>UOM Summary &amp; Productivity</span></div></div>
     <div><div style="font-size:34px;font-weight:800;line-height:1.12">Paste. Track.<br><span style="background:linear-gradient(90deg,#fdba74,#fbbf24,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent">Report in one go.</span></div>
-    <div style="margin-top:12px;color:#f5d0b0;font-size:13px;line-height:1.6;max-width:360px">Repricing, UOM Summary, downtime and weekly targets — in one place, on an encrypted server.</div></div>
+    <div style="margin-top:12px;color:#f5d0b0;font-size:13px;line-height:1.6;max-width:360px">Production, UOM Summary, downtime and weekly targets — in one place, on an encrypted server.</div></div>
     <div class="tools"><span class="ver">${APP.ver}</span><span style="font-size:12px;color:#f5d0b0">Valid till ${fmtD(APP.expiry)}</span></div></div>
-   <div class="lright"><h2>Sign in</h2><div class="sub" style="margin-top:-6px">One ID · one user · one PC</div>
-    <div class="msg ${window._bootErr&&!cfg?'bad':'good'}">${window._bootErr&&!cfg?ic('x',15)+'Control Room server problem: '+esc(window._bootErr)+' — press Login to retry':ic('check',15)+'Server: · always connected'}</div>
-
-    <div class="fld"><label for="lmsid">MSID</label><div class="inp">${ic('user')}<input id="lmsid" value="${esc(msid)}" placeholder="Your MSID" autocomplete="off"></div></div>
+   <div class="lright"><h2 id="lh">Sign in</h2><div class="sub" style="margin-top:-6px">One ID · one user · one PC</div>
+    <div class="msg ${window._bootErr&&!cfg?'bad':'good'}" id="lsrv">${window._bootErr&&!cfg?ic('x',15)+'Not connected to the server — press Login to retry':ic('check',15)+'Server connected'}</div>
+    ${q?`<div class="lq" id="lq"><div class="ava">${esc(String(q.name||q.msid).split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase())}</div><div style="flex:1;min-width:0"><div class="sub" style="margin:0">Welcome back</div><b>${esc(q.name||q.msid)}</b><div class="sub" style="margin:0">${esc(q.msid)} · this PC</div></div>
+      <div class="lqb"><button type="button" class="b3 pri" id="lqgo">${ic('bolt',16)}Continue</button><button type="button" class="lbtn" id="lqx">Use another ID</button></div></div>`:''}
+    <div id="lform" class="${q?'hidden':''}" style="display:flex;flex-direction:column;gap:12px">
+    <div class="fld"><label for="lmsid">MSID</label><div class="inp">${ic('user')}<input id="lmsid" value="${esc(msid)}" placeholder="e.g. radhey" autocomplete="off"></div></div>
     <div id="ladm" class="${isAdmId(msid)?'':'hidden'}">
-    <div class="msg ${pc?'good':'warn'}" style="display:${pc?'flex':'none'};justify-content:space-between;align-items:center" id="lpcbar"><span>${ic('pc',15)} This PC: <b>${esc(pc)}</b> (saved)</span><button type="button" class="lbtn" id="lpcchg">Change</button></div>
-    <div class="fld ${pc?'hidden':''}" id="lpcf"><label for="lpc">PC name (Admin only · others can skip)</label><div class="inp">${ic('pc')}<input id="lpc" value="${esc(pc)}" placeholder="Your computer name" autocomplete="off"></div></div>
-    <div class="fld"><label for="lpw">Password (Admin only)</label><div class="inp">${ic('lock')}<input id="lpw" type="password" value="${esc(pw)}" placeholder="Admin password · others leave blank" autocomplete="off"></div></div>
-    <div class="fld hidden" id="lpw2wrap"><label for="lpw2">Confirm password (first sign-in only)</label><div class="inp">${ic('lock')}<input id="lpw2" type="password" autocomplete="off"></div></div>
-    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px"><input type="checkbox" id="lrem" checked style="width:17px;height:17px;accent-color:#16a34a">Remember password on this PC</label>
+     <div class="msg ${pc?'good':'warn'}" style="display:${pc?'flex':'none'};justify-content:space-between;align-items:center" id="lpcbar"><span>${ic('pc',15)} This PC: <b>${esc(pc)}</b> (saved)</span><button type="button" class="lbtn" id="lpcchg">Change</button></div>
+     <div class="fld ${pc?'hidden':''}" id="lpcf"><label for="lpc">PC name (Admin only)</label><div class="inp">${ic('pc')}<input id="lpc" value="${esc(pc)}" placeholder="Your computer name" autocomplete="off"></div></div>
+    </div>
+    <div class="fld" id="lpwf"><label for="lpw">Password</label><div class="inp">${ic('lock')}<input id="lpw" type="password" placeholder="Your password" autocomplete="off"></div></div>
+    <div id="lfirst" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+     <div class="msg warn">${ic('smile',15)}<span id="lfirstt">First sign-in: create your own password.</span></div>
+     <div class="fld" id="lempf"><label for="lemp">EMP ID</label><div class="inp">${ic('user')}<input id="lemp" inputmode="numeric" placeholder="e.g. 000777777" autocomplete="off"></div></div>
+     <div class="fld"><label for="lnp1">New password (min 6)</label><div class="inp">${ic('lock')}<input id="lnp1" type="password" autocomplete="new-password"></div></div>
+     <div class="fld"><label for="lnp2">Confirm new password</label><div class="inp">${ic('lock')}<input id="lnp2" type="password" autocomplete="new-password"></div></div>
+    </div>
+    <label class="lrem"><input type="checkbox" id="lrem" checked>Remember me on this PC (quick login, no password next time)</label>
+    <button type="button" class="b3 pri" id="lgo" style="min-height:48px;font-size:15px">${ic('bolt',17)}Login</button>
+    <div class="llinks">${!BOOT||BOOT.selfreset!==false?'<button type="button" class="lbtn" id="lfpgo">Forgot password?</button>':'<span></span>'}<button type="button" class="lbtn" id="lclr">Clear saved login</button></div>
+    </div>
+    <div id="lfp" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+     <div class="msg warn">${ic('lock',15)}Reset your password with your MSID and EMP ID. Works only on your own PC.</div>
+     <div class="fld"><label for="fmsid">MSID</label><div class="inp">${ic('user')}<input id="fmsid" placeholder="e.g. radhey" autocomplete="off"></div></div>
+     <div class="fld"><label for="femp">EMP ID</label><div class="inp">${ic('user')}<input id="femp" inputmode="numeric" placeholder="e.g. 000777777" autocomplete="off"></div></div>
+     <div class="fld"><label for="fnp1">New password (min 6)</label><div class="inp">${ic('lock')}<input id="fnp1" type="password" autocomplete="new-password"></div></div>
+     <div class="fld"><label for="fnp2">Confirm new password</label><div class="inp">${ic('lock')}<input id="fnp2" type="password" autocomplete="new-password"></div></div>
+     <div class="tools">${B('Reset password',{k:'pri',i:'check',act:'fpgo'})}${B('Back to sign in',{act:'fpx'})}</div>
     </div>
     <div id="lmsg" class="msg hidden"></div><div id="lhelp"></div>
-    <button type="button" class="b3 pri" id="lgo" style="min-height:48px;font-size:15px">${ic('bolt',17)}Login</button>
-    <div class="lextra">${B('Reset saved login',{sm:1,i:'history',act:'lreset'})}${B('New user',{sm:1,k:'mag',i:'user',act:'lnew'})}</div>
+    ${!BOOT||BOOT.join!==false?`<button type="button" class="ljoin" id="ljoin">${ic('user',16)} Not on the list? <b>Request access</b></button>`:''}
+    <div class="lcon">Need help? Contact <b>${esc(c.n||'Akshay')}</b>${c.m?' · <a href="mailto:'+esc(c.m)+'">'+esc(c.m)+'</a>':''}</div>
     <div class="sub" style="text-align:center">®® Alpha NextGen Eclipse · ${APP.ver}</div></div></div></div>`;}
-function bindLogin(){on('[data-act=connect]',pickFolder);
-  const adm=()=>$('#ladm').classList.toggle('hidden',!isAdmId($('#lmsid').value));$('#lmsid').addEventListener('input',adm);
+function bindLogin(){
+  if(!BOOT&&!bindLogin._b){bindLogin._b=1;loadBoot().then(b=>{if(b&&!me)render();});}
+  const m=$('#lmsg');const say=(t,k='bad')=>{m.className='msg '+k;m.innerHTML=ic(k==='bad'?'x':'smile',15)+esc(t);return false;};const hide=()=>m.classList.add('hidden');
+  let first=null;
+  const adm=()=>$('#ladm').classList.toggle('hidden',!isAdmId($('#lmsid').value));$('#lmsid').addEventListener('input',()=>{adm();if(first){first=null;$('#lfirst').classList.add('hidden');$('#lpwf').classList.remove('hidden');}});
   $('#lpcchg').onclick=()=>{$('#lpcbar').style.display='none';$('#lpcf').classList.remove('hidden');$('#lpc').focus();};
-  on('[data-act=lreset]',async()=>{if(!confirm('Clear saved PC name, MSID and password on this PC?'))return;Object.keys(localStorage).filter(k=>/^rp23_(pc|msid|pw_)/.test(k)).forEach(k=>localStorage.removeItem(k));await idbSet('login',null);render();toast('Saved login cleared');});
-  on('[data-act=lnew]',()=>{$('#lmsid').value='';$('#lpw').value='';$('#lmsid').focus();const m=$('#lmsg');m.className='msg warn';m.textContent='New user: just enter your MSID. If Admin has added it you can sign in, otherwise you will see Access denied.';});
-  const go=async()=>{const m=$('#lmsg');m.classList.remove('hidden');const say=(t,k='bad')=>{m.className='msg '+k;m.innerHTML=ic(k==='bad'?'x':'smile',15)+esc(t);};
-    if(!cfg||!dir){try{dir=NEON;await loadStore();}catch(e){return say(String(e.message||e));}}
-    let r;try{r=await tryLogin($('#lpc').value,$('#lmsid').value,$('#lpw').value,$('#lpw2').value,$('#lrem').checked,say);}catch(e){return say(String(e.message||e));}
-    if(r&&r.locked){m.classList.add('hidden');const ae=cfg.mail.adminEmail;
-      $('#lhelp').innerHTML=`<div class="card" style="background:#fff7ed;border-color:#fed7aa"><div style="font-weight:800;font-size:15px;display:flex;gap:8px;align-items:center">${ic('smile',20)} Having trouble signing in?</div>
-       <div class="sub" style="margin:6px 0 10px">Your ID is locked after ${cfg.sec.maxFails} failed attempts. Admin has been alerted. Need help? Send a mail in one click.</div>
-       ${ae?`<a class="b3 mag" style="text-decoration:none" href="mailto:${esc(ae)}?subject=${encodeURIComponent('Repricing login help — '+$('#lmsid').value)}&body=${encodeURIComponent('Hi Akshay,\n\nMy Repricing ID is locked. Please unlock / reset it.\n\nMSID: '+$('#lmsid').value+'\nPC: '+$('#lpc').value+'\n\nThanks')}">${ic('mail',16)}Send help request to Admin</a>`:'<div class="msg warn">Please contact Admin directly — only Admin can unlock the ID.</div>'}</div>`;return;}
-    if(r===true){await loadWork(iso());view='dash';render();toast('Welcome, '+me.name);}};
-  $('#lgo').onclick=go;$$('.lright input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')go();});
-  $('#lmsid').onchange=e=>{const p=cachedPw(e.target.value.trim());if(p&&!$('#lpw').value)$('#lpw').value=p;};}
+  const showForm=()=>{const q=$('#lq');if(q)q.classList.add('hidden');$('#lform').classList.remove('hidden');$('#lfp').classList.add('hidden');$('#lh').textContent='Sign in';hide();setTimeout(()=>($('#lmsid').value?$('#lpw'):$('#lmsid')).focus(),30);};
+  const locked=()=>{hide();const c=(BOOT&&BOOT.contact)||{},ae=c.m||cfg&&cfg.mail&&cfg.mail.adminEmail;const id=($('#lmsid')&&$('#lmsid').value)||((qkGet()||{}).msid)||'';
+    $('#lhelp').innerHTML=`<div class="card" style="background:#fff7ed;border-color:#fed7aa"><div style="font-weight:800;font-size:15px;display:flex;gap:8px;align-items:center">${ic('smile',20)} Having trouble signing in?</div>
+     <div class="sub" style="margin:6px 0 10px">Your ID is locked after too many wrong attempts. Admin has been alerted.${!BOOT||BOOT.selfreset!==false?' You can also use Forgot password on your own PC.':''}</div>
+     ${ae?`<a class="b3 mag" style="text-decoration:none" href="mailto:${esc(ae)}?subject=${encodeURIComponent('UOM Summary login help — '+id)}&body=${encodeURIComponent('Hi '+(c.n||'Akshay')+',\n\nMy UOM Summary ID is locked. Please unlock / reset it.\n\nMSID: '+id+'\n\nThanks')}">${ic('mail',16)}Send help request to Admin</a>`:''}</div>`;};
+  const done=async r=>{if(r&&r.locked)return locked();if(r===true){await loadWork(iso());view='dash';render();toast('Welcome, '+me.name);}};
+  const qg=$('#lqgo');if(qg)qg.onclick=async()=>{qg.disabled=true;say('Signing in…','good');let r;try{r=await quickLogin(say);}catch(e){qg.disabled=false;showForm();const q=qkGet();if(!q&&$('#lmsid'))$('#lmsid').value=localStorage.getItem('rp23_msid')||'';return say(e.message||String(e));}qg.disabled=false;return done(r);};
+  const qx=$('#lqx');if(qx)qx.onclick=async()=>{const q=qkGet();if(q){try{await crc('forget',{qk:q.k});}catch(e){}}qkSet('');$('#lmsid').value='';showForm();};
+  on('#lclr',async()=>{if(!confirm('Clear the saved MSID and quick login on this PC?'))return;const q=qkGet();if(q){try{await crc('forget',{qk:q.k});}catch(e){}}qkSet('');['rp23_pc','rp23_msid'].forEach(k=>localStorage.removeItem(k));try{await idbSet('login',null);}catch(e){}render();toast('Saved login cleared');});
+  const go=async()=>{m.classList.remove('hidden');$('#lhelp').innerHTML='';
+    if(!cfg||!dir){try{dir=NEON;await loadStore();window._bootErr='';const s=$('#lsrv');if(s){s.className='msg good';s.innerHTML=ic('check',15)+'Server connected';}}catch(e){return say(String(e.message||e));}}
+    let extra=null;
+    if(first){const a=$('#lnp1').value,b=$('#lnp2').value;if(first.emp&&!$('#lemp').value.trim())return say('Enter your EMP ID.');if(a.length<6)return say('Password must have at least 6 characters.');if(a!==b)return say('The two passwords do not match.');extra={emp:$('#lemp').value.trim(),npw:a};}
+    $('#lgo').disabled=true;say('Signing in…','good');
+    let r;try{r=await tryLogin($('#lpc').value,$('#lmsid').value,$('#lpw').value,$('#lrem').checked,say,extra);}catch(e){$('#lgo').disabled=false;return say(String(e.message||e));}
+    $('#lgo').disabled=false;
+    if(r&&r.setpw){first=r;hide();$('#lpwf').classList.add('hidden');$('#lfirst').classList.remove('hidden');$('#lempf').classList.toggle('hidden',!r.emp);$('#lfirstt').textContent='Hi '+(r.name||'there')+' — first sign-in: '+(r.emp?'enter your EMP ID and ':'')+'create your own password.';($('#lempf').classList.contains('hidden')?$('#lnp1'):$('#lemp')).focus();return;}
+    if(r===false)return;hide();return done(r);};
+  $('#lgo').onclick=go;$$('#lform input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')go();});
+  const fp=$('#lfpgo');if(fp)fp.onclick=()=>{$('#lform').classList.add('hidden');$('#lfp').classList.remove('hidden');$('#lh').textContent='Forgot password';hide();$('#fmsid').value=$('#lmsid').value;($('#fmsid').value?$('#femp'):$('#fmsid')).focus();};
+  on('[data-act=fpx]',showForm);
+  on('[data-act=fpgo]',async()=>{m.classList.remove('hidden');const ms=$('#fmsid').value.trim(),em=$('#femp').value.trim(),a=$('#fnp1').value,b=$('#fnp2').value;
+    if(!ms)return say('Enter your MSID.');if(!em)return say('Enter your EMP ID.');if(a.length<6)return say('Password must have at least 6 characters.');if(a!==b)return say('The two passwords do not match.');
+    try{await crc('selfReset',{msid:ms,emp:em,npw:a,dev:devId(),pc:localStorage.getItem('rp23_pc')||''});}catch(e){return say(e.message||String(e));}
+    qkSet('');showForm();$('#lmsid').value=ms;$('#lpw').value='';say('Password changed. Sign in with your new password.','good');$('#lpw').focus();});
+  const j=$('#ljoin');if(j)j.onclick=openJoin;}
+function openJoin(){const c=(BOOT&&BOOT.contact)||{n:'Akshay',m:'akshay.ranjan@uhc.com'};
+  const ov=modal(`<div class="rjq"><h3>${ic('user',18)} Request access · UOM Summary &amp; Productivity</h3>
+   <p class="rjs">Fill what you know. Your request goes to <b>${esc(c.n)}</b>${c.m?' ('+esc(c.m)+')':''}. Only name and MSID are needed; empty boxes are fine.</p>
+   <div class="rjg"><label class="w">FULL NAME *<input id="jN" maxlength="80" placeholder="e.g. Radhey"></label>
+    <label>MSID *<input id="jM" maxlength="40" placeholder="e.g. radhey"></label><label>EMP ID<input id="jE" maxlength="20" inputmode="numeric" placeholder="e.g. 000777777"></label>
+    <label>MACHINE NAME<input id="jC" maxlength="40" placeholder="e.g. LHTU05CG0000ABCD" style="text-transform:uppercase"></label><label>OPID <i>(blank if you do not know it)</i><input id="jO" maxlength="20" placeholder="e.g. RAD" style="text-transform:uppercase"></label>
+    <label class="w">OUTLOOK MAIL<input id="jL" maxlength="120" placeholder="e.g. radhey@optum.com"></label>
+    <label class="w">PROCESS / TEAM<input id="jP" maxlength="200" placeholder="e.g. UOM Summary"></label></div>
+   <p class="rjs">Machine name: Windows ➜ Settings ➜ System ➜ About ➜ Device name.</p><div class="msg hidden" id="jMsg"></div>
+   <div class="rjb"><button type="button" class="b3" data-act="jx">Cancel</button><button type="button" class="b3 pri" data-act="jgo">${ic('check',16)}Send request</button></div></div>`);
+  const close=()=>ov.remove();$('[data-act=jx]',ov).onclick=close;setTimeout(()=>$('#jN',ov).focus(),40);
+  $('[data-act=jgo]',ov).onclick=async e=>{const g=e.currentTarget,v=k=>($('#'+k,ov).value||'').trim(),mm=$('#jMsg',ov);const bad=t=>{mm.className='msg bad';mm.textContent=t;};
+    const u={name:v('jN'),msid:v('jM'),id:v('jE'),mc:v('jC'),op:v('jO'),ml:v('jL'),pr:v('jP')};
+    if(u.name.length<2)return bad('Enter your full name.');if(!u.msid)return bad('Enter your MSID.');
+    g.disabled=true;try{await crc('join',{u,dev:devId()});mm.className='msg good';mm.textContent='✓ Request sent. You can sign in once the admin adds you.';setTimeout(close,2600);}catch(x){g.disabled=false;bad(x.message);}};}
 
 /* ---------------- people helpers ---------------- */
 const toks=n=>String(n||'').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
@@ -92,7 +142,7 @@ function donut(segs,center,sub,size=118){const tot=segs.reduce((a,s)=>a+s.v,0);c
     g+=`<path d="M${x0} ${y0}A${R} ${R} 0 ${L} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${L} 0 ${x3} ${y3}Z" fill="${s.c}" stroke="#fff" stroke-width="1.5"><title>${esc(s.l)}: ${s.v}${s.u||''}</title></path>`;a0=a1;});
   return `<div style="display:flex;align-items:center;gap:16px"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(sub)}" style="flex:0 0 auto">${g}<text x="${cx}" y="${cy+1}" text-anchor="middle" font-size="20" font-weight="700" fill="#24160c">${center}</text><text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="11.5" fill="#6a4c36">${esc(sub)}</text></svg>
    <div style="flex:1;min-width:0">${segs.map(s=>`<div class="lg"><i style="background:${s.c}"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.l)}</span><b>${s.v}${s.u||''}</b></div>`).join('')||'<div class="sub">No data</div>'}</div></div>`;}
-function trendSVG(pts,h=230){if(!pts.some(p=>p.v||p.pv))return '<div class="sub" style="padding:30px 0;text-align:center">No repricing data in this range.</div>';
+function trendSVG(pts,h=230){if(!pts.some(p=>p.v||p.pv))return '<div class="sub" style="padding:30px 0;text-align:center">No production data in this range.</div>';
   const n=pts.length,W=Math.max(n*30,900),mx=Math.max(...pts.map(p=>Math.max(p.v||0,p.t||0,p.pv||0)),1)*1.15,top=18,bot=h-34,Y=v=>bot-v/mx*(bot-top),X=i=>(i+0.5)*W/n,bw=Math.min(26,W/n*0.5);
   let g='';for(let k=1;k<=4;k++){const y=bot-k/4*(bot-top);g+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#f3e6d6"/><text x="4" y="${y-3}" font-size="9.5" fill="#a08068">${Math.round(mx*k/4)}</text>`;}
   pts.forEach((p,i)=>{const x=X(i);if(p.v){const ok=p.v>=p.t;g+=`<rect x="${x-bw/2}" y="${Y(p.v)}" width="${bw}" height="${bot-Y(p.v)}" rx="4" fill="${ok?'#22c55e':'#ec4899'}" opacity=".9"><title>${p.l}: ${p.v} / ${p.t}</title></rect><text x="${x}" y="${Y(p.v)-4}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#24160c">${p.v}</text>`;}
@@ -154,7 +204,7 @@ async function vDash(){
   on('[data-p]',x=>openPerson(x));
   on('[data-act=dx]',()=>{const h=['Name','Days','Processed','Target','+/- vs Target','Ach %','Change vs Prev','DT Mins','Utilization','Efficiency','LC Efficiency'];
     const rows=$$('#lb tbody tr').map(tr=>[...tr.querySelectorAll('td[data-c]')].map(td=>{const v=td.textContent;return v!==''&&!isNaN(Number(v))?Number(v):v;}));
-    dl(`Repricing_Overview_${range.from}_to_${range.to}.xls`,xlsXML([{name:'Team performance',rows:[h,...rows]},{name:'Summary',rows:[['Metric','Current','Previous'],['Processed',C.proc,P.proc],['Target',C.tg,P.tg],['Achievement %',f2(C.ach),f2(P.ach)],['Avg utilization %',f2(C.util),f2(P.util)],['Avg efficiency %',f2(C.eff),f2(P.eff)],['Downtime min',C.dm,P.dm]]},{name:'Downtime reasons',rows:[['Reason','Minutes'],...dr]}]));log('EXPORT OVERVIEW',range.from+'..'+range.to);});
+    dl(`UOM_Summary_Overview_${range.from}_to_${range.to}.xls`,xlsXML([{name:'Team performance',rows:[h,...rows]},{name:'Summary',rows:[['Metric','Current','Previous'],['Processed',C.proc,P.proc],['Target',C.tg,P.tg],['Achievement %',f2(C.ach),f2(P.ach)],['Avg utilization %',f2(C.util),f2(P.util)],['Avg efficiency %',f2(C.eff),f2(P.eff)],['Downtime min',C.dm,P.dm]]},{name:'Downtime reasons',rows:[['Reason','Minutes'],...dr]}]));log('EXPORT OVERVIEW',range.from+'..'+range.to);});
 }
 
 /* ---------------- PEOPLE 360 ---------------- */
@@ -182,7 +232,7 @@ async function vPeople(){
       <div class="plist">${names.filter(x=>!pv.q||x.toLowerCase().includes(pv.q.toLowerCase())).map(x=>`<button type="button" class="${nameMatch(x,pv.name)?'on':''}" data-pn="${esc(x)}">${esc(x)}</button>`).join('')||'<div class="sub">No names yet.</div>'}</div></div></div>
     <div class="grow">
     <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${K('Days worked',P.days,`<div class="dl" style="color:var(--mu)">${lbl}</div>`)}${K('Processed',P.proc.toLocaleString('en-IN'),delta(P.proc,Q?Q.proc:NaN))}
-     ${K(P.def>0?'Deficit':'Surplus',P.tg?Math.abs(P.def):'—',`<div class="dl ${P.def>0?'dn':'up'}">${P.tg?(P.def>0?'below target':'above target'):'No repricing data'}</div>`,P.tg?(P.def>0?'bad':'good'):'')}
+     ${K(P.def>0?'Deficit':'Surplus',P.tg?Math.abs(P.def):'—',`<div class="dl ${P.def>0?'dn':'up'}">${P.tg?(P.def>0?'below target':'above target'):'No production data'}</div>`,P.tg?(P.def>0?'bad':'good'):'')}
      ${K('Achievement',isNaN(P.ach)?'—':f2(P.ach)+'%',delta(P.ach,Q?Q.ach:NaN,true,'',true),isNaN(P.ach)?'':P.ach>=100?'good':'bad')}${K('Downtime',P.dm+' min',delta(P.dm,Q?Q.dm:NaN,false))}
      ${K('Avg utilization',isNaN(P.util)?'—':f2(P.util)+'%',delta(P.util,Q?Q.util:NaN,true,'',true),kind(P.util,'u'))}${K('Avg efficiency',isNaN(P.eff)?'—':f2(P.eff)+'%',delta(P.eff,Q?Q.eff:NaN,true,'',true))}</div>
     <div class="row" style="margin-bottom:14px"><div class="grow"><div class="card"><div class="cap">Day-wise processed vs target</div>${trendSVG(pts,210)}</div></div>
@@ -197,7 +247,7 @@ async function vPeople(){
   on('[data-act=pm]',m=>{pv.mode=m;render();});
   on('[data-act=pp]',d=>{const k=+d,[x]=pvRange();if(pv.mode==='week')pv.anchor=addD(x,7*k);else{const t=pd(x);pv.anchor=iso(new Date(t.getFullYear(),t.getMonth()+k,1));}render();});
   on('[data-act=pxl]',()=>{const h=['Date','Day','Processed','Target','+/- vs Target','Ach %','DT Mins','Work Hrs','Utilization','Efficiency','LC Efficiency','Down Time Comments'];
-    dl(`Repricing_${P.name.replace(/\W+/g,'_')}_${a}_to_${b}.xls`,xlsXML([{name:'Day-wise',rows:[h,...$$('#pd tbody tr').map(tr=>[...tr.querySelectorAll('td[data-c]')].map(td=>{const v=td.textContent;return v!==''&&!isNaN(Number(v))?Number(v):v;}))]},{name:'Downtime',rows:[['Reason','Minutes'],...dr]}]));log('EXPORT PERSON',P.name);});
+    dl(`UOM_Summary_${P.name.replace(/\W+/g,'_')}_${a}_to_${b}.xls`,xlsXML([{name:'Day-wise',rows:[h,...$$('#pd tbody tr').map(tr=>[...tr.querySelectorAll('td[data-c]')].map(td=>{const v=td.textContent;return v!==''&&!isNaN(Number(v))?Number(v):v;}))]},{name:'Downtime',rows:[['Reason','Minutes'],...dr]}]));log('EXPORT PERSON',P.name);});
 }
 
 /* ---------------- WORKSPACE ---------------- */
@@ -206,7 +256,7 @@ async function vWork(){
   const ro=!can('paste')||(cur.locked&&!cur.unlocked);
   const lib=()=>cfg.lib.map(l=>l[1]+' Mins - '+l[0]);
   if(wsTab==='uom'&&!can('tabUom'))wsTab='rep';if(wsTab==='wk'&&!can('tabWk'))wsTab='rep';
-  const tabs=`<div class="seg">${B('Repricing',{i:'bolt',act:'tab',arg:'rep',on:wsTab==='rep'})}${can('tabUom')?B('UOM Summary',{i:'chart',act:'tab',arg:'uom',on:wsTab==='uom'}):''}${can('tabWk')?B('Weekly Target',{i:'week',act:'tab',arg:'wk',on:wsTab==='wk'}):''}</div>`;
+  const tabs=`<div class="seg">${B('Production',{i:'bolt',act:'tab',arg:'rep',on:wsTab==='rep'})}${can('tabUom')?B('UOM Summary',{i:'chart',act:'tab',arg:'uom',on:wsTab==='uom'}):''}${can('tabWk')?B('Weekly Target',{i:'week',act:'tab',arg:'wk',on:wsTab==='wk'}):''}</div>`;
   const bk=backV&&wsTab==='rep'?await backRows(backV):null;
   const SDs=new Set(await savedDates());let chips='';for(let i=20;i>=0;i--){const dd=addD(iso(),-i);chips+=`<button type="button" class="dchip ${SDs.has(dd)?'has':''} ${dd===cur.date?'on':''}" data-d="${dd}">${shortD(dd)}</button>`;}
   chips=`<div class="tools" style="margin:8px 0;align-items:center"><span class="sub">Saved dates (green):</span>${chips}<span class="sp"></span>${B('Back 14 days',{sm:1,i:'history',act:'bk14'})}<input type="date" id="bkd" class="in" style="width:135px" aria-label="Back view date">${B('View date',{sm:1,i:'eye',act:'bkd'})}${backV?B('Close',{sm:1,k:'dan',i:'x',act:'bkx'}):''}${can('edit')&&SDs.has(cur.date)?B('Delete this date',{sm:1,k:'dan',i:'trash',act:'wdel'}):''}</div>`;
@@ -247,7 +297,7 @@ async function vWork(){
     $('#wks').onchange=e=>{wkSel=e.target.value||null;render();};
     on('[data-act=wkp]',()=>{wkSel=addD(wk,-7);render();});on('[data-act=wkn]',()=>{wkSel=addD(wk,7);render();});
     on('[data-act=wkm]',()=>{range={from:wk,to:we};window._inc={uom:false,rep:true,wk:true};rpTab='mail';view='rp';render();});
-    sheet=new Sheet($('#sh'),{name:'wk',ro:true,w:{1:190},left:[1],nameCol:1,onName:n=>openPerson(n),headers:['Week'+weekNo(wk),'Name','Weekly Target- Reprice','Achieved prod','Deficit','Down Time'],num:[2,3,4],
+    sheet=new Sheet($('#sh'),{name:'wk',ro:true,w:{1:190},left:[1],nameCol:1,onName:n=>openPerson(n),headers:['Week'+weekNo(wk),'Name','Weekly Target','Achieved prod','Deficit','Down Time'],num:[2,3,4],
       data:W.map(w=>['Day '+w.days,w.name,w.target,w.ach,w.def,w.mins+' Mins']),cls:(r,c)=>c===4?(num(r[4])>0?'bad':'good'):''});
   }
   on('[data-act=clip]',async()=>{try{sheet.paste(await navigator.clipboard.readText());}catch(e){toast('Clipboard blocked — click the grid and press Ctrl+V');}});
@@ -261,7 +311,7 @@ async function vWork(){
 function sideW(){const el=$('#wside');if(!el)return;const R=filled(cur.rep).map(r=>repRow(r,cur.date)),canC=true,ro=!can('paste')||(cur.locked&&!cur.unlocked);
   const dm=R.reduce((a,r)=>a+r.mins,0),miss=R.filter(r=>!r.comment.trim()).length,dates=[...new Set(R.map(r=>r.date))],U=filled(cur.uom).length;
   el.innerHTML=`<div class="tools" style="gap:6px;margin-bottom:8px;padding:8px 10px;border-radius:12px;background:var(--surf2);border:1px dashed var(--bd2)">
-    <span class="cap" style="margin:0">Live</span><span class="chip">Rows <b>&nbsp;${wsTab==='uom'?U:R.length}</b></span>${wsTab!=='uom'?`<span class="chip">Dates <b>&nbsp;${dates.map(shortD).join(', ')||'—'}</b></span><span class="chip">Processed <b>&nbsp;${R.reduce((a,r)=>a+r.ach,0)}</b></span><span class="chip">Downtime <b>&nbsp;${dm}m</b></span><span class="chip ${miss?'warn':'good'}">Comment missing ${miss}</span>`:''}<span class="chip ac">Target ${tgt()}/day</span><span class="sp"></span>${cur.savedAt?`<span class="chip good" title="${esc((dir?dir.name:"")+"/Data/"+cur.date+".rpx")}">${ic("server",13)} Saved on server: ${esc(dir?dir.name:"")}/Data/${cur.date}.rpx · by ${esc(cur.savedBy||"")} · ${new Date(cur.savedAt).toLocaleString("en-GB")}</span>`:`<span class="chip warn">${ic("server",13)} ${fmtD(cur.date)} not saved on server yet</span>`}${wsTab==="uom"&&!U&&R.length?`<span class="chip bad">No UOM Summary on ${shortD(cur.date)} — Repricing has ${R.length} rows</span>`:wsTab==="rep"&&!R.length&&U?`<span class="chip bad">No Repricing on ${shortD(cur.date)} — UOM has ${U} rows</span>`:""}</div>
+    <span class="cap" style="margin:0">Live</span><span class="chip">Rows <b>&nbsp;${wsTab==='uom'?U:R.length}</b></span>${wsTab!=='uom'?`<span class="chip">Dates <b>&nbsp;${dates.map(shortD).join(', ')||'—'}</b></span><span class="chip">Processed <b>&nbsp;${R.reduce((a,r)=>a+r.ach,0)}</b></span><span class="chip">Downtime <b>&nbsp;${dm}m</b></span><span class="chip ${miss?'warn':'good'}">Comment missing ${miss}</span>`:''}<span class="chip ac">Target ${tgt()}/day</span><span class="sp"></span>${cur.savedAt?`<span class="chip good" title="${esc((dir?dir.name:"")+"/Data/"+cur.date+".rpx")}">${ic("server",13)} Saved on server: ${esc(dir?dir.name:"")}/Data/${cur.date}.rpx · by ${esc(cur.savedBy||"")} · ${new Date(cur.savedAt).toLocaleString("en-GB")}</span>`:`<span class="chip warn">${ic("server",13)} ${fmtD(cur.date)} not saved on server yet</span>`}${wsTab==="uom"&&!U&&R.length?`<span class="chip bad">No UOM Summary on ${shortD(cur.date)} — Production has ${R.length} rows</span>`:wsTab==="rep"&&!R.length&&U?`<span class="chip bad">No Production on ${shortD(cur.date)} — UOM has ${U} rows</span>`:""}</div>
    ${wsTab==='rep'?`<div class="tools" style="gap:8px;margin-bottom:10px;flex-wrap:nowrap;overflow-x:auto"><span class="cap" style="margin:0;white-space:nowrap">Downtime</span>
      <input class="in" id="dtp" list="dtl" placeholder="Pick from list or type a new comment…" style="width:360px;min-height:32px;padding:4px 10px" aria-label="Downtime comment" ${ro?'disabled':''}>
      <datalist id="dtl">${cfg.lib.map(l=>`<option value="${esc(l[1]+' Mins - '+l[0])}">`).join('')}</datalist>
@@ -292,12 +342,12 @@ async function masterSave(){
 async function delDataModal(){if(!can('del'))return;const S=(await savedDates()).reverse();const info={};for(const d of S.slice(0,90)){const x=await getDay(d);info[d]=x?[filled(x.rep).length,filled(x.uom).length,x.savedBy||'']:[0,0,''];}
   const ov=modal(`<div class="tools" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0;font-size:18px">${ic('trash',18)} Delete saved data</h3>${B('',{i:'x',act:'mx',t:'Close'})}</div>
    <div class="sub" style="margin-bottom:10px">Tick the dates to delete from the server. A backup is kept first (Admin can restore). What to delete:</div>
-   <div class="seg" style="margin-bottom:10px"><label class="chip"><input type="radio" name="dw" value="all" checked> Whole date</label><label class="chip"><input type="radio" name="dw" value="rep"> Repricing only</label><label class="chip"><input type="radio" name="dw" value="uom"> UOM Summary only</label></div>
-   <div style="max-height:46vh;overflow:auto;border:1px solid var(--bd);border-radius:12px;padding:6px">${S.map(d=>`<label class="line" style="cursor:pointer;border-top:0;padding:6px 8px"><span><input type="checkbox" data-dd="${d}" style="width:17px;height:17px;accent-color:#db2777;vertical-align:middle"> <b>${fmtD(d)}</b></span><span class="sub">Repricing ${info[d]?info[d][0]:'?'} · UOM ${info[d]?info[d][1]:'?'} · by ${esc(info[d]?info[d][2]:'')}</span></label>`).join('')||'<div class="sub">Nothing saved.</div>'}</div>
+   <div class="seg" style="margin-bottom:10px"><label class="chip"><input type="radio" name="dw" value="all" checked> Whole date</label><label class="chip"><input type="radio" name="dw" value="rep"> Production only</label><label class="chip"><input type="radio" name="dw" value="uom"> UOM Summary only</label></div>
+   <div style="max-height:46vh;overflow:auto;border:1px solid var(--bd);border-radius:12px;padding:6px">${S.map(d=>`<label class="line" style="cursor:pointer;border-top:0;padding:6px 8px"><span><input type="checkbox" data-dd="${d}" style="width:17px;height:17px;accent-color:#db2777;vertical-align:middle"> <b>${fmtD(d)}</b></span><span class="sub">Production ${info[d]?info[d][0]:'?'} · UOM ${info[d]?info[d][1]:'?'} · by ${esc(info[d]?info[d][2]:'')}</span></label>`).join('')||'<div class="sub">Nothing saved.</div>'}</div>
    <div class="tools" style="margin-top:12px">${B('Delete selected',{k:'dan',i:'trash',act:'dgo'})}${B('Cancel',{act:'dno'})}</div>`);
   $('[data-act=mx]',ov).onclick=$('[data-act=dno]',ov).onclick=()=>ov.remove();
   $('[data-act=dgo]',ov).onclick=async()=>{const ds=$$('[data-dd]',ov).filter(c=>c.checked).map(c=>c.dataset.dd);if(!ds.length)return toast('Tick at least one date');const w=$('input[name=dw]:checked',ov).value;
-    if(!confirm(`Delete ${w==='all'?'all data':w==='rep'?'Repricing data':'UOM Summary data'} for ${ds.length} date(s) for everyone?`))return;ov.remove();if(!await askPw('Delete '+ds.length+' date(s)'))return;
+    if(!confirm(`Delete ${w==='all'?'all data':w==='rep'?'Production data':'UOM Summary data'} for ${ds.length} date(s) for everyone?`))return;ov.remove();if(!await askPw('Delete '+ds.length+' date(s)'))return;
     for(const d of ds){await backup('before delete '+d);if(w==='all')await rm(dataP(d));else{const x=await rd(dataP(d),null);if(x){x[w]=[];if(!filled(x.rep).length&&!filled(x.uom).length)await rm(dataP(d));else await wr(dataP(d),x);}}delete cache[d];await log('DELETE DATA',d+' · '+w);}
     if(ds.includes(cur.date))await loadWork(cur.date);toast(ds.length+' date(s) deleted · backup kept');render();};}
 

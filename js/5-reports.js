@@ -1,5 +1,5 @@
 'use strict';
-/* Alpha NextGen Eclipse · Repricing UOM & Productivity · V23.0.7 · part 5 of 7 (reports) */
+/* Alpha NextGen Eclipse · UOM Summary & Productivity · V23.0.7 · part 5 of 7 (reports) */
 /* ---------------- REPORTS ---------------- */
 const mailTeam=()=>cfg&&cfg.mailLock!==false&&cfg.roster&&cfg.roster.length?cfg.roster:null;
 const inTeam=n=>{const t=mailTeam();return !t||t.some(r=>nameMatch(r,n));};
@@ -12,7 +12,7 @@ async function vReports(){rsheet=null;
   const U=days.flatMap(x=>filled(x.uom).map(r=>({d:x.date,...uomRow(r)}))).filter(r=>r.name);
   const R=days.flatMap(x=>filled(x.rep).map(r=>repRow(r,x.date))).filter(r=>r.name);
   const W=weekly(days);
-  const tabs=`<div class="seg">${B('UOM Summary',{i:'chart',act:'rt',arg:'uom',on:rpTab==='uom'})}${B('Reprice Tracker',{i:'bolt',act:'rt',arg:'rep',on:rpTab==='rep'})}${B('Weekly Target',{i:'week',act:'rt',arg:'wk',on:rpTab==='wk'})}${can('mail')?B('Mail',{i:'mail',act:'rt',arg:'mail',on:rpTab==='mail'}):''}</div>`;
+  const tabs=`<div class="seg">${B('UOM Summary',{i:'chart',act:'rt',arg:'uom',on:rpTab==='uom'})}${B('Production Tracker',{i:'bolt',act:'rt',arg:'rep',on:rpTab==='rep'})}${B('Weekly Target',{i:'week',act:'rt',arg:'wk',on:rpTab==='wk'})}${can('mail')?B('Mail',{i:'mail',act:'rt',arg:'mail',on:rpTab==='mail'}):''}</div>`;
   const dPick=(rpTab==='mail'||rpTab==='rep'||rpTab==='uom')?`<span class="cap" style="margin:0">From</span><input type="date" class="in" id="rdf" value="${range.from}" style="width:145px" aria-label="From date"><span class="cap" style="margin:0">To</span><input type="date" class="in" id="rdt" value="${range.to}" style="width:145px" aria-label="To date">`:'';
   const wkPick0=(rpTab==='wk'||rpTab==='mail')?`<span class="cap" style="margin:0">Week</span><input type="date" class="in" id="rwk" value="${monday(range.from)}" style="width:150px" aria-label="Pick a week">${B('This week',{sm:1,act:'rwt'})}${rpTab==='wk'&&can('mail')?B('Mail this week',{sm:1,k:'mag',i:'mail',act:'rwm'}):''}`:'';const wkPick=dPick+wkPick0;
   $('#main').innerHTML=head('Report / Mail',`${fmtD(range.from)} → ${fmtD(range.to)} · set range with From/To above or pick a week · double-click a name for full details`,(can('del')?B('Delete saved data',{k:'dan',i:'trash',act:'rdel'}):'')+(can('export')?B('Excel (all)',{i:'download',act:'xl'}):''))+
@@ -29,9 +29,9 @@ async function vReports(){rsheet=null;
     else{const g={};U.forEach(r=>{const k=r.name.toUpperCase();g[k]=g[k]||{n:r.name,v:0,u:0,e:0,l:0,o:0,c:0};const x=g[k];x.v+=r.vol||0;x.u+=r.util||0;x.e+=r.eff||0;x.l+=r.lc||0;x.o+=r.ou||0;x.c++;});
       rows=Object.values(g).map(x=>[x.c+' days',x.n,x.v,f2(x.u/x.c)+'%',f2(x.e/x.c)+'%',f2(x.l/x.c)+'%',f2(x.o)]);}
     rsheet=new Sheet($('#rs'),{name:'r_uom',ro:true,w:{1:210},left:[1],nameCol:1,onName:n=>openPerson(n),headers:['Date','Name','Volume','Utilization','Efficiency','LC Efficiency','O/U'],data:rows,num:[2,6],cls:(r,c)=>c===3?kind(pct(r[3]),'u'):(c===4||c===5)?kind(pct(r[c]),'e'):''});}
-  else if(rpTab==='rep')rsheet=new Sheet($('#rs'),{name:'r_rep',ro:true,w:{1:170,7:520},left:[1,7],nameCol:1,onName:n=>openPerson(n),headers:['Date','Name','Processed- Reprice','Total/ Achieved','Daily Target','Deficit','DT Mins','Down Time Comments'],num:[2,3,4,5,6],
+  else if(rpTab==='rep')rsheet=new Sheet($('#rs'),{name:'r_rep',ro:true,w:{1:170,7:520},left:[1,7],nameCol:1,onName:n=>openPerson(n),headers:['Date','Name','Processed','Total/ Achieved','Daily Target','Deficit','DT Mins','Down Time Comments'],num:[2,3,4,5,6],
     data:R.map(r=>[usD(r.date),r.name,r.proc,r.ach,r.target,r.def,r.mins||'',r.comment]),cls:(r,c)=>c===5?(num(r[5])>0?'bad':'good'):''});
-  else if(rpTab==='wk')rsheet=new Sheet($('#rs'),{name:'r_wk',ro:true,w:{3:190},left:[3],nameCol:3,onName:n=>openPerson(n),headers:['Week of','Week','Day','Name','Weekly Target- Reprice','Achieved prod','Deficit','Down Time'],num:[4,5,6],
+  else if(rpTab==='wk')rsheet=new Sheet($('#rs'),{name:'r_wk',ro:true,w:{3:190},left:[3],nameCol:3,onName:n=>openPerson(n),headers:['Week of','Week','Day','Name','Weekly Target','Achieved prod','Deficit','Down Time'],num:[4,5,6],
     data:W.map(w=>[shortD(w.wk),'Week'+weekNo(w.wk),'Day '+w.days,w.name,w.target,w.ach,w.def,w.mins+' Mins']),cls:(r,c)=>c===6?(num(r[6])>0?'bad':'good'):''});
   else vMail(days,U,R,W);
   if(rpTab!=='mail'&&rsheet)rpHook(rsheet);
@@ -46,14 +46,14 @@ function mailHTML(days,R,W,inc){
   const col={good:'#92D050',warn:'#FFA500',bad:'#FF99CC','':'#ffffff'};const F="font-family:Arial;font-size:13px";
   const th=(s,bg='#4CAF19',c='#000')=>`<th style="background:${bg};color:${c};border:1px solid #000;padding:6px 10px;${F}">${s}</th>`;
   const td=(s,bg='#fff',al='center')=>`<td style="background:${bg};border:1px solid #000;padding:5px 10px;text-align:${al};${F}">${esc(s)}</td>`;
-  let h=`<p style="font-family:Calibri,Arial;font-size:14px">Hi ${esc(greetNames())},<br><br>Please find the Repricing UOM &amp; Productivity report for ${range.from===range.to?fmtD(range.from):fmtD(range.from)+' to '+fmtD(range.to)}.</p>`;
+  let h=`<p style="font-family:Calibri,Arial;font-size:14px">Hi ${esc(greetNames())},<br><br>Please find the UOM Summary &amp; Productivity report for ${range.from===range.to?fmtD(range.from):fmtD(range.from)+' to '+fmtD(range.to)}.</p>`;
   R=R.filter(r=>inMail(r.name));W=W.filter(w=>inMail(w.name));
   if(inc.uom)days.forEach(x=>{const U=filled(x.uom).map(uomRow).filter(r=>r.name&&inMail(r.name));if(!U.length)return;
     h+=`<table style="border-collapse:collapse;margin-bottom:12px"><tr><th colspan="6" style="background:#A9D08E;border:1px solid #000;padding:6px;${F}">${shortD(x.date)}</th></tr><tr>${['Name','Volume','Utilization','Efficiency','LC Efficiency','O/U'].map(s=>th(s)).join('')}</tr>`+
     U.map(r=>`<tr>${td(r.name.toUpperCase(),'#fff','left')}${td(isNaN(r.vol)?'':r.vol)}${td(f2(r.util)+'%',col[kind(r.util,'u')])}${td(f2(r.eff)+'%',col[kind(r.eff,'e')])}${td(f2(r.lc)+'%',col[kind(r.lc,'e')])}${td(f2(r.ou))}</tr>`).join('')+'</table>';});
-  if(inc.rep&&R.length)h+=`<table style="border-collapse:collapse;margin-bottom:12px"><tr>${['Date','Name','Processed- Reprice','Total/ Achieved','Daily Target','Deficit','Down Time Comments'].map(s=>th(s,'#0070C0','#fff')).join('')}</tr>`+
+  if(inc.rep&&R.length)h+=`<table style="border-collapse:collapse;margin-bottom:12px"><tr>${['Date','Name','Processed','Total/ Achieved','Daily Target','Deficit','Down Time Comments'].map(s=>th(s,'#0070C0','#fff')).join('')}</tr>`+
     R.map(r=>`<tr>${td(usD(r.date))}${td(r.name,'#fff','left')}${td(r.proc)}${td(r.ach)}${td(r.target,'#DDEBF7')}${td(r.def)}${td(r.comment,'#fff','left')}</tr>`).join('')+'</table>';
-  if(inc.wk&&W.length)h+=`<table style="border-collapse:collapse;margin-bottom:12px"><tr>${['Week','Name','Weekly Target- Reprice','Achieved prod','Deficit','Down Time'].map(s=>th(s,'#F4B084')).join('')}</tr>`+
+  if(inc.wk&&W.length)h+=`<table style="border-collapse:collapse;margin-bottom:12px"><tr>${['Week','Name','Weekly Target','Achieved prod','Deficit','Down Time'].map(s=>th(s,'#F4B084')).join('')}</tr>`+
     W.map(w=>`<tr>${td('Week'+weekNo(w.wk)+' · Day '+w.days,'#0070C0')}${td(w.name,'#fff','left')}${td(w.target,'#F8CBAD')}${td(w.ach)}${td(w.def)}${td(w.mins+' Mins')}</tr>`).join('')+'</table>';
   return h+`<p style="font-family:Calibri,Arial;font-size:14px">Warm Regards<br><b>${esc(me.name)}</b></p>`;}
 function vMail(days,U,R,W){const inc=window._inc||(window._inc={uom:true,rep:true,wk:true});
@@ -61,7 +61,7 @@ function vMail(days,U,R,W){const inc=window._inc||(window._inc={uom:true,rep:tru
   $('#rs').innerHTML=`<div class="row"><div class="grow"><div class="line" style="border:0"><span style="width:64px" class="sub">To</span><input class="in" id="mto" value="${esc(cfg.mail.to)}" aria-label="To"></div>
    <div class="line"><span style="width:64px" class="sub">Cc</span><input class="in" id="mcc" value="${esc(cfg.mail.cc)}" aria-label="Cc"></div><div class="line"><span style="width:64px" class="sub">Subject</span><input class="in" id="msub" value="${esc(subj)}" aria-label="Subject"></div>
    <div class="mailbox" id="mbody" style="margin-top:10px">${mailHTML(days,R,W,inc)}</div></div>
-   <div class="side"><div class="cap">Include</div>${[['uom','UOM Summary'],['rep','Reprice Tracker'],['wk','Weekly Target']].map(x=>`<div class="line"><span>${x[1]}</span><button type="button" class="tg" aria-pressed="${inc[x[0]]}" data-inc="${x[0]}" aria-label="${x[1]}"></button></div>`).join('')}
+   <div class="side"><div class="cap">Include</div>${[['uom','UOM Summary'],['rep','Production Tracker'],['wk','Weekly Target']].map(x=>`<div class="line"><span>${x[1]}</span><button type="button" class="tg" aria-pressed="${inc[x[0]]}" data-inc="${x[0]}" aria-label="${x[1]}"></button></div>`).join('')}
    <div class="cap" style="margin-top:14px">People in mail · ${mailSel?mailSel.size+' selected':'All'}${mailTeam()?' · '+ic('lock',12)+' team list':''}</div>
    <div class="tools" style="gap:6px;margin-bottom:6px">${B('All',{sm:1,act:'mpa'})}${B('None',{sm:1,act:'mpn'})}</div>
    <div style="max-height:220px;overflow:auto;border:1px solid var(--bd);border-radius:10px;padding:4px">${(()=>{const n=[];[...U.map(r=>r.name),...R.map(r=>r.name)].forEach(v=>{if(v&&inTeam(v)&&!n.some(z=>nameMatch(z,v)))n.push(v);});return n.sort((a,b)=>a.localeCompare(b));})().map(v=>`<label style="display:flex;gap:7px;align-items:center;padding:4px 6px;font-size:12.5px;cursor:pointer"><input type="checkbox" data-mp="${esc(v)}" ${inMail(v)?'checked':''} style="accent-color:#16a34a">${esc(v)}</label>`).join('')}</div>
@@ -87,7 +87,7 @@ function dl(name,content,type='application/vnd.ms-excel'){const a=document.creat
 async function exportRange(days){const sm={good:'g',warn:'o',bad:'p'};const U=days.flatMap(x=>filled(x.uom).map(r=>({d:x.date,...uomRow(r)}))).filter(r=>r.name);
   const R=days.flatMap(x=>filled(x.rep).map(r=>repRow(r,x.date))).filter(r=>r.name),W=weekly(days);
   const s1={name:'UOM Summary',rows:[['Date','Name','Volume','Utilization','Efficiency','LC Efficiency','O/U'],...U.map(r=>[shortD(r.d),r.name,r.vol,f2(r.util)+'%',f2(r.eff)+'%',f2(r.lc)+'%',isNaN(r.ou)?'':r.ou])],st:[[],...U.map(r=>[0,0,0,sm[kind(r.util,'u')],sm[kind(r.eff,'e')],sm[kind(r.lc,'e')],0])]};
-  const s2={name:'Reprice Tracker',rows:[['Date','Name','Processed- Reprice','Total/ Achieved','Daily Target','Deficit','DT Mins','Down Time Comments'],...R.map(r=>[usD(r.date),r.name,r.proc,r.ach,r.target,r.def,r.mins,r.comment])]};
-  const s3={name:'Weekly Target',rows:[['Week of','Week','Day','Name','Weekly Target- Reprice','Achieved prod','Deficit','Down Time'],...W.map(w=>[shortD(w.wk),'Week'+weekNo(w.wk),'Day '+w.days,w.name,w.target,w.ach,w.def,w.mins+' Mins'])]};
-  dl(`Repricing_UOM_${range.from}_to_${range.to}.xls`,xlsXML([s1,s2,s3]));await log('EXPORT',range.from+'..'+range.to);}
+  const s2={name:'Production Tracker',rows:[['Date','Name','Processed','Total/ Achieved','Daily Target','Deficit','DT Mins','Down Time Comments'],...R.map(r=>[usD(r.date),r.name,r.proc,r.ach,r.target,r.def,r.mins,r.comment])]};
+  const s3={name:'Weekly Target',rows:[['Week of','Week','Day','Name','Weekly Target','Achieved prod','Deficit','Down Time'],...W.map(w=>[shortD(w.wk),'Week'+weekNo(w.wk),'Day '+w.days,w.name,w.target,w.ach,w.def,w.mins+' Mins'])]};
+  dl(`UOM_Summary_${range.from}_to_${range.to}.xls`,xlsXML([s1,s2,s3]));await log('EXPORT',range.from+'..'+range.to);}
 

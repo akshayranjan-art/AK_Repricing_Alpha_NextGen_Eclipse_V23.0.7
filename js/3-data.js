@@ -1,5 +1,5 @@
 'use strict';
-/* Alpha NextGen Eclipse · Repricing UOM & Productivity · V23.0.7 · part 3 of 7 (data) */
+/* Alpha NextGen Eclipse · UOM Summary & Productivity · V23.0.7 · part 3 of 7 (data) */
 /* =====================================================================
    SHEET — Excel-like grid: drag-select, Delete/Backspace erase, Ctrl+C/V,
    type to edit, double-click edit, combo dropdown, header filters + sort

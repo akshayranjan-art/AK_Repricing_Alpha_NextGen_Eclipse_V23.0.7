@@ -1,7 +1,7 @@
 'use strict';
-/* Alpha NextGen Eclipse · Repricing UOM & Productivity · V23.0.7 · part 1 of 7 (core) */
+/* Alpha NextGen Eclipse · UOM Summary & Productivity · V23.0.7 · part 1 of 7 (core) */
 /* =====================================================================
-   Alpha NextGen Eclipse — Repricing UOM & Productivity · V23.0.7
+   Alpha NextGen Eclipse — UOM Summary & Productivity · V23.0.7
    Server folder = encrypted store (.rpx). Admin locked to aranja14 / PC …2RJJ.
    ===================================================================== */
 const APP={ver:'V23.0.7',build:'Build 7 · Final · Nov 2026',expiry:'2027-12-31'};
@@ -19,12 +19,12 @@ const PERMS=[['paste','Paste & edit'],['headers','Edit headers'],['save','Master
 const NEWK=['tabUom','tabWk','dump','addrows','resethead','ppl','srv','noidle'];
 const allPerms=v=>Object.fromEntries(PERMS.map(p=>[p[0],v]));
 const NEWPERMS=()=>Object.assign(allPerms(false),{paste:true,save:true,reports:true,mail:true,export:true,tabUom:true,tabWk:true,dump:true,addrows:true,ppl:true,srv:true});
-const DEF_HEAD={rep:['Date','Name','Processed- Reprice','Down Time Comments'],uom:['Name','Volume','Utilization','Efficiency','LC Efficiency','O/U']};
-const SRV=()=>localStorage.getItem('rp23_srvname')||'Repricing UOM and Productivity Tools';let rootH=null;
-const F={cfg:'Repricing_Config.rpx',users:'Repricing_Users.rpx',sec:'Repricing_Security.rpx'};
+const DEF_HEAD={rep:['Date','Name','Processed','Down Time Comments'],uom:['Name','Volume','Utilization','Efficiency','LC Efficiency','O/U']};
+const SRV=()=>localStorage.getItem('rp23_srvname')||'UOM Summary and Productivity Tools';let rootH=null;
+const F={cfg:'UOM_RP_Config.rpx',users:'UOM_RP_Users.rpx',sec:'UOM_RP_Security.rpx'};
 const DEF_CFG=()=>({ver:APP.ver,expiry:APP.expiry,target:344,
   th:{utilBad:85,effBad:90,effWarn:110},
-  mail:{to:'Kumar, Vinesh',cc:'',subject:'Repricing UOM & Productivity — {date}',adminEmail:'',webhook:''},
+  mail:{to:'Kumar, Vinesh',cc:'',subject:'UOM Summary & Productivity — {date}',adminEmail:'',webhook:''},
   sec:{f12:true,ctrlU:true,rightClick:true,ctrlPS:true,copyBlock:false,onePC:true,oneSession:true,rememberPw:true,autoLogout:0,maxFails:5},
   keep:{logs:30,backups:30},headers:JSON.parse(JSON.stringify(DEF_HEAD)),
   lib:[['NDM issue',30],['NDM freeze + manual resolving',30],['Meeting with manager',30],['One to one',20],['QVC meeting',35],['Doing reports',15],['System restart',15],['Self evaluation',15],['NDM slowness',20]]});
@@ -93,7 +93,7 @@ const on=(sel,fn,root=document)=>$$(sel,root).forEach(e=>e.onclick=ev=>fn(e.data
 /* ---------------- crypto store ---------------- */
 let KEY=null;const _k=['AnE#Rp23','0rb!t-Saffr0n','2rjj~eclipse','V23.0.7'];
 async function key(){if(KEY)return KEY;const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(_k.join('|')),'PBKDF2',false,['deriveKey']);
-  KEY=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('AlphaNextGenEclipse.Repricing'),iterations:60000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);return KEY;}
+  KEY=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('AlphaNextGenEclipse.'+['Rep','ricing'].join('')),iterations:60000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);return KEY;}
 function b64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s);}
 function ub64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
 async function enc(o){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(),new TextEncoder().encode(JSON.stringify(o))));const a=new Uint8Array(12+ct.length);a.set(iv);a.set(ct,12);return 'RPX1:'+b64(a);}
@@ -108,15 +108,16 @@ async function dh(p,c=true){let h=dir;for(const x of p.split('/').filter(Boolean
 const CR_URLS=['https://'+'alpha-control-room-7-7-7'+'.pages.dev','https://'+'alpha-control-room'+'.vercel.app'];
 let CR_URL=(()=>{try{return localStorage.getItem('rp_cr')||CR_URLS[0]}catch(e){return CR_URLS[0]}})();
 const NEON={name:' data',cr:1};
+let SESS=''; /* signed-in session key from the Control Room server (never the password) */
 const crPath=p=>p!=='README_DO_NOT_EDIT.txt'&&!/^Backups\//.test(p);
 async function crOne(url,op,x){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
-  try{const r=await fetch(url+'/api/rpx',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({op,tool:HUB_TOOL,key:HUB_KEY},x||{})),signal:c.signal});
+  try{const r=await fetch(url+'/api/rpx',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({op,tool:HUB_TOOL,key:HUB_KEY,s:SESS},x||{})),signal:c.signal});
     const j=await r.json();return j;}finally{clearTimeout(t);}}
 async function crc(op,x){let last=null;
   for(const url of [CR_URL].concat(CR_URLS.filter(u=>u!==CR_URL))){
     let j;try{j=await crOne(url,op,x);}catch(e){last=e;continue;} /* link not reachable: try the other one */
     if(url!==CR_URL){CR_URL=url;try{localStorage.setItem('rp_cr',url)}catch(e){}}
-    if(!j.ok)throw new Error('Control Room server: '+(j.err||'error'));return j.r||{};}
+    if(!j.ok){if(/Session expired/i.test(j.err||'')&&me){SESS='';setTimeout(()=>{toast('Session expired. Please sign in again.');me=null;asUser=null;render();},0);}throw new Error(j.err||'Control Room server error');}return j.r||{};}
   throw new Error('Control Room server: '+(last&&last.name==='AbortError'?'timeout':(last&&last.message)||'not reachable'));}
 async function rawR(p){if(!crPath(p))return null;const r=await crc('get',{path:p});return r.text==null?null:r.text;}
 async function rawW(p,t){if(!crPath(p))return;await crc('put',{path:p,text:t});}
