@@ -116,7 +116,8 @@ async function crOne(url,op,x){const c=new AbortController(),t=setTimeout(()=>c.
 async function crc(op,x){let last=null;
   for(const url of [CR_URL].concat(CR_URLS.filter(u=>u!==CR_URL))){
     let j;try{j=await crOne(url,op,x);}catch(e){last=e;continue;} /* link not reachable: try the other one */
-    if(url!==CR_URL){CR_URL=url;try{localStorage.setItem('rp_cr',url)}catch(e){}}
+    if(url!==CR_URL&&j.ok){CR_URL=url;try{localStorage.setItem('rp_cr',url)}catch(e){}}
+    if(!j.ok&&/bad key|not stored on the Control Room|Unknown op|not the saved link/i.test(j.err||'')){last=new Error(j.err);continue;} /* that Control Room link runs older code: try the other link */
     if(!j.ok){if(/Session expired/i.test(j.err||'')&&me){SESS='';setTimeout(()=>{toast('Session expired. Please sign in again.');me=null;asUser=null;render();},0);}throw new Error(j.err||'Control Room server error');}return j.r||{};}
   throw new Error('Control Room server: '+(last&&last.name==='AbortError'?'timeout':(last&&last.message)||'not reachable'));}
 async function rawR(p){if(!crPath(p))return null;const r=await crc('get',{path:p});return r.text==null?null:r.text;}
